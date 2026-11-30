@@ -19,7 +19,7 @@ Vérifie ensuite dans la session :
 |---|---|
 | `/mcp` | `playwright` et `context7` connectés |
 | `/hooks` | SessionStart, PreToolUse, PostToolUse, Stop |
-| `/agents` | `test-writer`, `a11y-reviewer`, `code-reviewer` |
+| `/context` | section des sous-agents personnalisés : `test-writer`, `a11y-reviewer`, `code-reviewer` |
 | `/` puis taper `ti` | la commande `/ticket` |
 | `/memory` | `CLAUDE.md` chargé |
 
@@ -75,7 +75,12 @@ Un sous-agent travaille dans **son propre contexte** et ne renvoie qu'un résum�
 - `a11y-reviewer` : audit WCAG/RGAA en lecture seule, peut tester au clavier via Playwright.
 - `code-reviewer` : revue de PR exigeante (modèle Opus), termine par une question d'entretien.
 
-Claude les choisit seul d'après leur description, ou tu les appelles : « demande au code-reviewer de relire ».
+Claude les choisit seul d'après leur description. Tu peux aussi les appeler explicitement :
+« demande au code-reviewer de relire », ou `@agent-code-reviewer relis la branche` (ou `@` puis le choisir dans la liste).
+
+Pour suivre un sous-agent en cours : `/tasks` (ou l'agent map en bas de la zone de saisie dans VS Code).
+S'il n'apparaît pas : `/context` pour vérifier qu'il est chargé, `/doctor` pour les erreurs de configuration,
+et `claude --debug` dans un terminal pour lire la raison dans `~/.claude/debug/<session-id>.txt`.
 
 ## 3. Premier ticket : EXP-1 (favoris), pas à pas
 

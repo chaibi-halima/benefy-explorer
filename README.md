@@ -48,6 +48,8 @@ virtualisation, audit RGAA, Docker, et usage de l'IA dans le flux de dev).
 
 👉 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** : les choix techniques et les questions d'entretien associées.
 
+👉 **[docs/ARCHITECTURE-reponses.md](docs/ARCHITECTURE-reponses.md)** : les réponses aux questions d'entretien associées.
+
 ## Structure
 
 ```

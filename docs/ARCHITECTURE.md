@@ -89,3 +89,5 @@ seulement le sous-ensemble `latin` (suffisant pour le français) et les graisses
   marque blanche par client), il faudrait les exposer en variables CSS (`--color-primary`).
 - *Question* : « Comment feriez-vous un rebranding complet, ou une marque blanche par client, sans toucher
   aux composants ? »
+
+👉 **[ARCHITECTURE-reponses.md](ARCHITECTURE-reponses.md)** : les réponses aux questions.
