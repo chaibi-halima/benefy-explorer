@@ -73,3 +73,16 @@ export const transactions: Transaction[] = Array.from({ length: 64 }, (_, i) => 
     date: new Date(start - i * 1000 * 60 * 60 * 19).toISOString(),
   };
 });
+
+/**
+ * Le faux backend modifie `wallets` et `transactions` en place (transferts). Les tests partagent ce module :
+ * sans remise à zéro, un transfert fait dans un test fausserait les soldes du suivant.
+ * Appelé après chaque test (src/test/setup.ts).
+ */
+const initialWallets = wallets.map((w) => ({ ...w }));
+const initialTransactions = transactions.map((t) => ({ ...t }));
+
+export function resetMockData() {
+  wallets.splice(0, wallets.length, ...initialWallets.map((w) => ({ ...w })));
+  transactions.splice(0, transactions.length, ...initialTransactions.map((t) => ({ ...t })));
+}

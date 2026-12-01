@@ -53,10 +53,20 @@ endpoint ? »**
 **10. « Comment testez-vous un composant qui utilise `IntersectionObserver` avec Jest ? »**
 *Pistes : ce que jsdom ne sait pas faire ; mock global ou par test ; `act()`.*
 
+## WAL-1 : transfert entre soldes
+
+**11. « Comment mettez-vous en place une mise à jour optimiste avec React Query, et quels en sont les
+pièges ? »**
+*Pistes : `cancelQueries`, rollback, `onSuccess` ou `onSettled`, deux mutations en parallèle, quand ne pas
+le faire.*
+
+**12. « Pourquoi valider un formulaire côté client si le serveur valide déjà ? »**
+*Pistes : qui fait foi ; ce qui peut changer entre l'affichage et l'envoi.*
+
 ## Outillage (questions posées pendant la session)
 
-**11. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**13. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**12. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**14. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*

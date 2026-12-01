@@ -221,7 +221,67 @@ dans `act()` puisque cela met à jour l'état React.
 
 ---
 
-## 11. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 11. « Comment mettez-vous en place une mise à jour optimiste avec React Query, et quels en sont les pièges ? »
+
+**Réponse courte :** dans `onMutate`, on annule les requêtes en cours sur la clé, on sauvegarde l'état du cache,
+on écrit le nouvel état, et on renvoie la sauvegarde. Dans `onError`, on restaure cette sauvegarde. Dans
+`onSettled`, on invalide pour se resynchroniser sur le serveur, qui reste la seule source de vérité.
+
+```ts
+onMutate: async (request, { client }) => {
+  await client.cancelQueries({ queryKey: walletKeys.all });         // 1. annuler
+  const previous = client.getQueryData(walletsQuery().queryKey);    // 2. sauvegarder
+  if (previous) client.setQueryData(walletsQuery().queryKey, applyTransfer(previous, request)); // 3. écrire
+  return { previous };                                              // 4. transmettre
+},
+onError: (_error, _request, onMutateResult, { client }) => {
+  if (onMutateResult?.previous) client.setQueryData(walletsQuery().queryKey, onMutateResult.previous); // rollback
+},
+onSettled: (_data, _error, _request, _onMutateResult, { client }) =>
+  client.invalidateQueries({ queryKey: walletKeys.all }),                                        // resynchroniser
+```
+
+**Les pièges :**
+- **Oublier `cancelQueries`** : un refetch lancé juste avant (focus de la fenêtre, `staleTime` écoulé) arrive
+  *après* la mise à jour optimiste et l'écrase avec l'ancienne valeur.
+- **Invalider seulement dans `onSuccess`** : après un rollback, on revient à la sauvegarde, qui peut elle-même
+  être périmée. `onSettled` resynchronise dans les deux cas.
+- **Deux mutations en parallèle** : la seconde sauvegarde un état qui contient déjà la première. Si la première
+  échoue, son rollback efface aussi la seconde. Solutions : empêcher le double envoi (Benefy ignore la
+  soumission tant que `isPending`), mettre les mutations en file (`scope: { id: 'wallets' }`, qui les exécute
+  une par une), ou ne pas invalider tant que d'autres mutations sont en cours (`isMutating()`).
+- **Calcul faux côté client** : la mise à jour optimiste duplique une règle métier. Benefy calcule en centimes
+  (`0.1 + 0.2 !== 0.3`) dans une fonction pure, `applyTransfer`, testable seule.
+- **Les autres clés concernées** : les opérations changent aussi. On ne les invente pas côté client (id et date
+  viennent du serveur), on se contente d'invalider `transactionKeys.all`.
+
+**Alternative plus simple :** sans toucher au cache, le composant affiche `mutation.variables` tant que
+`isPending`. Il n'y a pas de rollback à écrire, mais seul ce composant voit la mise à jour. Dans Benefy, les
+cartes **et** le total doivent changer ensemble : il faut passer par le cache.
+
+**Quand ne pas le faire :** quand l'échec est fréquent, ou quand l'utilisateur doit être **sûr** que l'action a
+eu lieu (un paiement). Pour un vrai transfert d'argent, un état « en cours » puis une confirmation du serveur est
+souvent préférable. Ici, l'optimisme est un exercice, sur des données de démonstration.
+
+---
+
+## 12. « Pourquoi valider un formulaire côté client si le serveur valide déjà ? »
+
+**Réponse courte :** les deux n'ont pas le même rôle. La validation côté client sert l'**expérience** : un retour
+immédiat, sans aller-retour réseau. La validation côté serveur sert la **sécurité et la cohérence** : c'est la
+seule qui fait foi, puisque n'importe qui peut envoyer une requête sans passer par le formulaire.
+
+- **Ce qui change entre l'affichage et l'envoi :** le solde a pu baisser depuis un autre onglet ou un paiement.
+  Le client valide avec une donnée peut-être périmée ; seul le serveur connaît l'état réel. D'où le 422
+  `INSUFFICIENT_FUNDS`, affiché sous le champ concerné, comme une erreur du client.
+- **Les messages d'erreur** sont liés au champ (`aria-describedby`, `aria-invalid`) et annoncés (`role="alert"`),
+  qu'ils viennent du client ou du serveur : pour l'utilisateur, la différence ne doit pas se voir.
+- **Partager les règles** : avec un schéma (zod, ticket ARCH-3) commun au front et au back dans un monorepo, on
+  écrit les règles une seule fois. Les règles qui dépendent de données serveur (solde) restent côté serveur.
+
+---
+
+## 13. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -238,7 +298,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 12. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 14. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple

@@ -1,6 +1,10 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, useMutation } from '@tanstack/react-query';
 import { apiFetch } from '@/api/client';
-import type { Wallet } from '@/api/types';
+import type { TransferRequest, Wallet } from '@/api/types';
+// Exception assumée à « une feature n'importe pas une autre » : un transfert crée des opérations,
+// le portefeuille doit donc pouvoir invalider leur cache. Les clés sont l'API publique de la feature.
+import { transactionKeys } from '@/features/transactions/api';
+import { applyTransfer } from './transfer';
 
 /** Les query keys sont centralisées par feature : facilite l'invalidation ciblée. */
 export const walletKeys = {
@@ -13,3 +17,33 @@ export const walletsQuery = () =>
     queryFn: ({ signal }) => apiFetch<Wallet[]>('/wallets', { signal }),
     staleTime: 30_000,
   });
+
+export const postTransfer = (body: TransferRequest) =>
+  apiFetch<Wallet[]>('/wallets/transfer', { method: 'POST', body });
+
+/**
+ * Transfert avec mise à jour optimiste : les soldes changent à l'écran avant la réponse du serveur,
+ * et reviennent à leur valeur d'avant si le serveur refuse.
+ */
+export function useTransfer() {
+  return useMutation({
+    mutationFn: postTransfer,
+    onMutate: async (request, { client }) => {
+      // un refetch déjà en vol écraserait la mise à jour optimiste en arrivant
+      await client.cancelQueries({ queryKey: walletKeys.all });
+      const previous = client.getQueryData(walletsQuery().queryKey);
+      if (previous) client.setQueryData(walletsQuery().queryKey, applyTransfer(previous, request));
+      // transmis à onError (3e argument) pour le rollback
+      return { previous };
+    },
+    onError: (_error, _request, onMutateResult, { client }) => {
+      if (onMutateResult?.previous) client.setQueryData(walletsQuery().queryKey, onMutateResult.previous);
+    },
+    // succès comme échec : on se resynchronise sur le serveur, seule source de vérité
+    onSettled: (_data, _error, _request, _onMutateResult, { client }) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: walletKeys.all }),
+        client.invalidateQueries({ queryKey: transactionKeys.all }),
+      ]),
+  });
+}
