@@ -216,3 +216,36 @@ requête supplémentaire.
 Un build par environnement. C'est simple, mais l'image testée en recette n'est plus celle qui part en production.
 
 Et rappel : **aucun secret** dans cette configuration, puisque tout ce qui arrive dans le navigateur est public.
+
+---
+
+## 7. « Comment feriez-vous un rebranding complet, ou une marque blanche par client, sans toucher aux composants ? »
+
+**Réponse courte :** les composants n'utilisent que des **design tokens** nommés par leur rôle (`action`,
+`marque`, `focus`), jamais des valeurs. Un rebranding revient alors à changer le fichier de tokens. Pour une
+marque blanche **au runtime**, ces tokens doivent devenir des **variables CSS**, dont les valeurs sont chargées
+selon le client.
+
+### Rebranding (une seule marque, au build)
+C'est le cas actuel de Benefy : tout passe par `src/styles/_tokens.scss` (§ 9 d'ARCHITECTURE.md). On modifie ce
+fichier, on rebuild, et aucun composant ne change. Les tests ne cassent pas, puisqu'ils interrogent les rôles
+accessibles et non les classes CSS.
+
+### Marque blanche (plusieurs clients, une seule image)
+Les tokens Sass sont figés à la compilation. Il faut donc :
+1. **Deux niveaux de tokens.** Des tokens *primitifs* (`blue-700: #121a3e`) et des tokens *sémantiques*
+   (`--color-action: var(--blue-700)`). Les composants ne connaissent que les sémantiques. Un client change la
+   correspondance, sans toucher aux composants.
+2. **Des variables CSS** : `:root { --color-action: … }`, surchargées par un attribut (`[data-theme='client-a']`)
+   ou par une feuille de style propre au client, chargée au démarrage d'après la configuration runtime
+   (`config.json`, voir § 6).
+3. **Les éléments hors CSS** dans la même configuration : logo, favicon, nom affiché, police.
+
+### Les pièges
+- **Les fonctions de couleur Sass** (`darken()`, `rgba($color, …)`) ne fonctionnent pas sur une variable CSS,
+  dont la valeur n'est connue qu'au runtime. On les remplace par `color-mix()`, ou par des tokens précalculés
+  (`--color-action-hover`).
+- **Le contraste** doit être vérifié pour **chaque** thème : un client qui choisit un jaune clair comme couleur
+  d'action casse le contraste AA. On l'automatise : test de contraste sur les tokens, ou axe sur chaque thème.
+- **La source de vérité** : en équipe, les tokens viennent souvent de Figma, exportés et transformés pour chaque
+  plateforme (web, iOS, Android) par un outil comme *Style Dictionary*.

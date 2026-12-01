@@ -91,3 +91,6 @@ seulement le sous-ensemble `latin` (suffisant pour le français) et les graisses
   aux composants ? »
 
 👉 **[ARCHITECTURE-reponses.md](ARCHITECTURE-reponses.md)** : les réponses aux questions.
+
+👉 **[QUESTIONS-TICKETS.md](QUESTIONS-TICKETS.md)** : les questions issues des tickets, et leurs
+[réponses](QUESTIONS-TICKETS-reponses.md).
