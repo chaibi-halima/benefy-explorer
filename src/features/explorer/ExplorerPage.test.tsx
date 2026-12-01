@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { loginAsDemoUser, renderApp } from '@/test/render';
+import { merchantKeys } from './api';
 import { useExplorerStore } from './explorerStore';
 import { useFavoritesStore } from './favoritesStore';
 
@@ -123,6 +124,41 @@ describe('Explorer', () => {
       await user.click(screen.getByRole('button', { name: 'Favoris uniquement' }));
 
       expect(screen.getByText('Aucun favori pour l’instant')).toBeInTheDocument();
+    });
+  });
+
+  describe('accès à la page détail', () => {
+    it('ouvre la page détail en cliquant sur le nom du commerçant', async () => {
+      const user = userEvent.setup();
+      renderApp('/explorer');
+
+      await user.click(await screen.findByRole('link', { name: 'Le Petit Bistrot' }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Le Petit Bistrot' })).toBeInTheDocument();
+    });
+
+    it('précharge le détail au survol de la carte', async () => {
+      const user = userEvent.setup();
+      const { queryClient } = renderApp('/explorer');
+      const link = await screen.findByRole('link', { name: 'Le Petit Bistrot' });
+      expect(queryClient.getQueryState(merchantKeys.detail('m-restaurant-0'))).toBeUndefined();
+
+      await user.hover(link);
+
+      await waitFor(() =>
+        expect(queryClient.getQueryState(merchantKeys.detail('m-restaurant-0'))?.status).toBe('success'),
+      );
+    });
+
+    it('précharge aussi le détail quand le lien reçoit le focus au clavier', async () => {
+      const { queryClient } = renderApp('/explorer');
+      const link = await screen.findByRole('link', { name: 'Le Petit Bistrot' });
+
+      act(() => link.focus());
+
+      await waitFor(() =>
+        expect(queryClient.getQueryState(merchantKeys.detail('m-restaurant-0'))?.status).toBe('success'),
+      );
     });
   });
 

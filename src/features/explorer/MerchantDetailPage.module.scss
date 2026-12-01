@@ -1,0 +1,107 @@
+@use '@/styles/tokens' as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+
+  h1 {
+    margin: 0;
+  }
+  // focus placé par programme à l'arrivée sur la page : utile au lecteur d'écran,
+  // mais un anneau sur un titre non interactif laisserait croire qu'on peut l'activer
+  h1[tabindex='-1']:focus {
+    outline: none;
+  }
+}
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  min-height: 44px;
+  font-weight: $font-weight-bold;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  padding: $space-6;
+  background: $color-surface;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-md;
+}
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: $space-4;
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: $radius-md;
+  background: $color-primary-50;
+  font-size: 2rem;
+}
+.titles {
+  flex: 1;
+  min-width: 0;
+}
+.category {
+  margin: $space-1 0 0;
+  color: $color-text-muted;
+}
+.discount {
+  margin: 0;
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  font-weight: $font-weight-bold;
+  color: $color-text-on-accent;
+  background: $color-success;
+}
+.details {
+  display: grid;
+  gap: $space-3;
+  margin: 0;
+
+  @include from-md {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  dt {
+    font-size: 0.8125rem;
+    color: $color-text-muted;
+  }
+  dd {
+    margin: $space-1 0 0;
+  }
+}
+.subtitle {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notFound {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+
+  p {
+    margin: 0;
+    color: $color-text-muted;
+  }
+}

@@ -8,6 +8,11 @@
   background: $color-surface;
   border-radius: $radius-lg;
   box-shadow: $shadow-md;
+  position: relative; // référence du lien étendu
+  // l'anneau de focus entoure toute la carte, puisque toute la carte est cliquable
+  &:has(.link:focus-visible) {
+    @include focus-ring;
+  }
 }
 .icon {
   flex: none;
@@ -29,6 +34,23 @@
   margin: 0;
   font-size: 1.0625rem;
 }
+.link {
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: $radius-lg;
+  }
+  &:hover {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: none; // remplacé par l'anneau sur la carte
+  }
+}
 .meta {
   margin: 0;
   font-size: 0.8125rem;
@@ -47,28 +69,9 @@
   color: $color-text-on-accent;
   background: $color-success;
 }
-.favorite {
-  flex: none;
+.actions {
+  position: relative; // passe au-dessus du ::after du lien
+  z-index: 1;
   align-self: flex-start;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
   margin-left: auto;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: $color-text-muted;
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
-
-  &:hover {
-    color: $color-brand-500;
-    background: $color-brand-50;
-  }
-  &[aria-pressed='true'] {
-    color: $color-brand-500;
-  }
 }
