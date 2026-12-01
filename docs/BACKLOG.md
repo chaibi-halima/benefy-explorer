@@ -33,9 +33,9 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 ### EXP-3 🟡 Infinite scroll des opérations
 **AO :** React Query, performance
 
-- [ ] Remplacer la pagination par `useInfiniteQuery` + `IntersectionObserver`
-- [ ] Conserver les filtres dans l'URL
-- [ ] Test : simuler l'intersection (mock d'`IntersectionObserver`)
+- [x] Remplacer la pagination par `useInfiniteQuery` + `IntersectionObserver`
+- [x] Conserver les filtres dans l'URL
+- [x] Test : simuler l'intersection (mock d'`IntersectionObserver`)
 
 ### WAL-1 🟡 Transfert entre soldes (mutation)
 **AO :** API REST, React Query (mutations)

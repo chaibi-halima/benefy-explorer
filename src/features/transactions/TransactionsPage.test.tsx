@@ -1,16 +1,71 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { triggerIntersection } from '@/test/intersectionObserver';
 import { loginAsDemoUser, renderApp } from '@/test/render';
+
+const rows = () => within(screen.getByRole('list', { name: 'Opérations' })).getAllByRole('listitem');
 
 describe('Page Opérations', () => {
   beforeEach(loginAsDemoUser);
 
-  it('pagine les opérations', async () => {
+  it('charge la suite des opérations en arrivant en bas de la liste', async () => {
+    renderApp('/transactions');
+    expect(await screen.findByText('64 opérations · 10 affichées')).toBeInTheDocument();
+    expect(rows()).toHaveLength(10);
+
+    act(() => triggerIntersection());
+
+    expect(await screen.findByText('64 opérations · 20 affichées')).toBeInTheDocument();
+    expect(rows()).toHaveLength(20);
+  });
+
+  it('permet de charger la suite avec un bouton (clavier, lecteur d’écran)', async () => {
     const user = userEvent.setup();
     renderApp('/transactions');
-    expect(await screen.findByText('Page 1 / 7')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Suivant' }));
-    expect(await screen.findByText('Page 2 / 7')).toBeInTheDocument();
+    await screen.findByText('64 opérations · 10 affichées');
+
+    const loadMore = screen.getByRole('button', { name: 'Charger plus d’opérations' });
+    loadMore.focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('64 opérations · 20 affichées')).toBeInTheDocument();
+    // le bouton n'a pas été démonté pendant le chargement : le focus clavier n'est pas perdu
+    expect(loadMore).toHaveFocus();
+  });
+
+  it('indique la fin de la liste quand tout est chargé', async () => {
+    renderApp('/transactions?kind=credit');
+
+    expect(await screen.findByText('8 opérations')).toBeInTheDocument();
+    expect(rows()).toHaveLength(8);
+    expect(screen.getByText('Toutes les opérations sont affichées')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Charger plus d’opérations' })).not.toBeInTheDocument();
+  });
+
+  it('garde les opérations déjà chargées si la page suivante échoue, et permet de réessayer', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/transactions', ({ request }) => {
+        if (new URL(request.url).searchParams.get('page') === '2') {
+          return HttpResponse.json({ code: 'SERVER_ERROR', message: 'Erreur' }, { status: 500 });
+        }
+        // sinon : on laisse répondre le handler par défaut
+      }),
+    );
+    renderApp('/transactions');
+    await screen.findByText('64 opérations · 10 affichées');
+
+    act(() => triggerIntersection());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger la suite des opérations.');
+    expect(rows()).toHaveLength(10);
+
+    server.resetHandlers();
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText('64 opérations · 20 affichées')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it("filtre par type et synchronise l'URL", async () => {
