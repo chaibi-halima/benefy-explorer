@@ -1,9 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { type Ref, useId } from 'react';
+import { Link } from 'react-router-dom';
 import type { Merchant } from '@/api/types';
 import { formatDistance } from '@/shared/lib/format';
 import { BenefitBadge } from '@/shared/ui/BenefitBadge';
+import { merchantQuery } from './api';
 import { categoryEmoji, categoryLabels } from './categories';
-import { useFavoritesStore } from './favoritesStore';
+import { FavoriteButton } from './FavoriteButton';
 import styles from './MerchantCard.module.scss';
 
 interface MerchantCardProps {
@@ -16,9 +19,10 @@ interface MerchantCardProps {
 
 export function MerchantCard({ merchant: m, onUnfavorite, favoriteButtonRef }: MerchantCardProps) {
   const titleId = useId();
-  // sélecteur qui renvoie un booléen : seule la carte concernée se re-rend au toggle
-  const isFavorite = useFavoritesStore((s) => s.isFavorite(m.id));
-  const toggleFavorite = useFavoritesStore((s) => s.toggle);
+  const queryClient = useQueryClient();
+  // Survol ou focus clavier : on lance la requête du détail avant le clic.
+  // Si la donnée est encore fraîche (staleTime), prefetchQuery ne fait rien.
+  const prefetch = () => void queryClient.prefetchQuery(merchantQuery(m.id));
 
   return (
     <article className={styles.card} aria-labelledby={titleId}>
@@ -27,7 +31,11 @@ export function MerchantCard({ merchant: m, onUnfavorite, favoriteButtonRef }: M
       </div>
       <div className={styles.body}>
         <h2 id={titleId} className={styles.name}>
-          {m.name}
+          {/* « Stretched link » : son ::after couvre toute la carte, qui devient cliquable
+              sans imbriquer le bouton cœur dans un lien (HTML invalide). */}
+          <Link to={`/explorer/${m.id}`} className={styles.link} onMouseEnter={prefetch} onFocus={prefetch}>
+            {m.name}
+          </Link>
         </h2>
         <p className={styles.meta}>
           {categoryLabels[m.category]} · {m.city} · {formatDistance(m.distance)} ·{' '}
@@ -40,21 +48,15 @@ export function MerchantCard({ merchant: m, onUnfavorite, favoriteButtonRef }: M
           {m.discount && <span className={styles.discount}>−{m.discount} %</span>}
         </div>
       </div>
-      {/* Nom fixe + aria-pressed : c'est l'état « enfoncé » qui dit si le commerçant est en favori */}
-      <button
-        ref={favoriteButtonRef}
-        type="button"
-        className={styles.favorite}
-        aria-pressed={isFavorite}
-        aria-label={`Ajouter ${m.name} aux favoris`}
-        onClick={() => {
-          if (isFavorite) onUnfavorite?.();
-          toggleFavorite(m.id);
-        }}
-      >
-        <span aria-hidden="true">{isFavorite ? '♥' : '♡'}</span>
-      </button>
-      {/* TODO (ticket EXP-2) : lien vers /explorer/:id */}
+      {/* au-dessus du lien étendu, pour rester cliquable */}
+      <div className={styles.actions}>
+        <FavoriteButton
+          ref={favoriteButtonRef}
+          merchantId={m.id}
+          merchantName={m.name}
+          onUnfavorite={onUnfavorite}
+        />
+      </div>
     </article>
   );
 }

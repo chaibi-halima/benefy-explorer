@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router-dom';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { ExplorerPage } from '@/features/explorer/ExplorerPage';
+import { MerchantDetailPage } from '@/features/explorer/MerchantDetailPage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 import { WalletPage } from '@/features/wallet/WalletPage';
 import { Layout } from './Layout';
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <WalletPage /> },
           { path: 'explorer', element: <ExplorerPage /> },
+          { path: 'explorer/:id', element: <MerchantDetailPage /> },
           { path: 'transactions', element: <TransactionsPage /> },
           { path: '*', element: <p>Page introuvable</p> },
         ],

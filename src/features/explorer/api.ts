@@ -22,4 +22,14 @@ export const merchantsQuery = (search: MerchantSearch) =>
     staleTime: 60_000,
   });
 
-// TODO (ticket EXP-2) : merchantQuery(id) pour la page détail → GET /api/merchants/:id
+/**
+ * Détail d'un commerçant. Même `staleTime` que la liste : une donnée préchargée au survol
+ * reste fraîche pendant 1 min, donc `prefetchQuery` ne relance pas la requête à chaque survol
+ * et la page s'affiche sans chargement.
+ */
+export const merchantQuery = (id: string) =>
+  queryOptions({
+    queryKey: merchantKeys.detail(id),
+    queryFn: ({ signal }) => apiFetch<Merchant>(`/merchants/${encodeURIComponent(id)}`, { signal }),
+    staleTime: 60_000,
+  });

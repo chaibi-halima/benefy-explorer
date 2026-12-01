@@ -24,11 +24,11 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 ### EXP-2 🟡 Page détail commerçant
 **AO :** intégration d'API REST, routing
 
-- [ ] Route `/explorer/:id` + `merchantQuery(id)` dans `features/explorer/api.ts`
+- [x] Route `/explorer/:id` + `merchantQuery(id)` dans `features/explorer/api.ts`
       (l'endpoint `GET /api/merchants/:id` existe déjà dans les mocks)
-- [ ] Gérer la 404 avec un écran dédié
-- [ ] **Prefetch** au survol de la carte (`queryClient.prefetchQuery`)
-- [ ] Remonter le focus sur le `<h1>` à l'arrivée sur la page (accessibilité)
+- [x] Gérer la 404 avec un écran dédié
+- [x] **Prefetch** au survol de la carte (`queryClient.prefetchQuery`)
+- [x] Remonter le focus sur le `<h1>` à l'arrivée sur la page (accessibilité)
 
 ### EXP-3 🟡 Infinite scroll des opérations
 **AO :** React Query, performance
