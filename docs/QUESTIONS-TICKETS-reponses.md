@@ -1,0 +1,251 @@
+# Réponses aux questions des tickets
+
+Réponses aux questions de [QUESTIONS-TICKETS.md](QUESTIONS-TICKETS.md), formulées comme en entretien :
+une réponse courte d'abord, puis les arguments, et le lien avec le code de Benefy.
+
+---
+
+## 1. « Pourquoi `useFavoritesStore((s) => s.isFavorite(id))` plutôt que `const { ids } = useFavoritesStore()` ? »
+
+**Réponse courte :** Zustand re-rend un composant quand **la valeur renvoyée par son sélecteur** change
+(comparaison `Object.is`). Un sélecteur qui renvoie un booléen ne re-rend que la carte dont le booléen change.
+Sans sélecteur, le composant reçoit tout l'état et se re-rend à **chaque** modification du store : mettre un
+favori re-rendrait les 23 cartes.
+
+- **Les primitives sont stables** (`true === true`), les objets non. Un sélecteur qui construit un nouvel objet
+  (`(s) => ({ a: s.a, b: s.b })`) renvoie une nouvelle référence à chaque appel : re-rendu à chaque changement,
+  et en Zustand 5, une boucle infinie (« Maximum update depth exceeded »). La solution est `useShallow`, qui
+  compare le contenu au lieu de la référence.
+- **Les actions sont stables** : `useFavoritesStore((s) => s.toggle)` ne provoque jamais de re-rendu.
+- **Nuance assumée dans Benefy :** `ExplorerPage` déstructure `useExplorerStore()` sans sélecteur. C'est acceptable
+  parce que la page utilise presque tous les champs ; on ne paie donc presque rien de plus.
+- **Comparaison avec un Context React :** tous les consommateurs d'un Context se re-rendent quand sa valeur change,
+  sans sélecteur possible. C'est pour ça que Zustand et Redux s'appuient sur `useSyncExternalStore` avec des
+  sélecteurs.
+- **On mesure au lieu de supposer :** React DevTools, option « Highlight updates when components render », ou le
+  Profiler (ticket PERF-2).
+
+---
+
+## 2. « Quand un élément qui a le focus disparaît du DOM, où va le focus, et comment le replacer ? »
+
+**Réponse courte :** le focus retombe sur `<body>`. Au clavier, l'utilisateur perd sa position, souvent ramené en
+haut de la page, et le lecteur d'écran n'annonce rien. Il faut **décider** où va le focus : sur l'élément
+logiquement voisin, ou garder l'élément monté.
+
+Les stratégies, de la plus simple à la plus élaborée :
+
+1. **Ne pas démonter l'élément qui a le focus.** Dans EXP-3, le bouton « Charger plus » reste monté pendant le
+   chargement et devient « Réessayer » en cas d'erreur, au lieu d'être remplacé par un loader.
+2. **Déplacer le focus vers le voisin logique.** C'est ce que fait EXP-1 : retirer un favori en mode « Favoris
+   uniquement » donne le focus au cœur de la carte suivante, sinon à la précédente, sinon à la bascule du filtre.
+3. **Focaliser un conteneur ou un titre** (`tabIndex={-1}`) quand le contenu change entièrement : page détail
+   d'EXP-2, fermeture d'une modale (retour au bouton qui l'a ouverte).
+4. **Compléter par une annonce** dans une région `aria-live` (« Le Petit Bistrot retiré des favoris »).
+
+**Implémentation dans Benefy :**
+- Les boutons sont indexés par id dans une `Map` remplie par des callback refs : on ne dépend pas de la structure
+  du DOM (`nextElementSibling`), qui casse au premier changement de balisage.
+- Le focus est appliqué dans un `useEffect`, après le rendu, puisque l'élément cible doit exister. Le clic ne fait
+  qu'enregistrer l'intention dans une ref (`pendingFocus`).
+- Le test vérifie le comportement visible : `expect(bouton).toHaveFocus()` après une action **au clavier**.
+
+---
+
+## 3. « Votre compteur `aria-live` n'est jamais annoncé après une recherche. Pourquoi ? Et que change `keepPreviousData` ? »
+
+**Réponse courte :** une région live n'est annoncée que si elle **existe déjà dans le DOM** quand son contenu
+change. Dans Explorer, le compteur n'est rendu que si des données sont là. À chaque nouvelle recherche, la query
+key change, les données repassent à `undefined`, le compteur est démonté, puis remonté avec son texte final : pour
+le lecteur d'écran, c'est un nouvel élément, pas un changement, donc rien n'est annoncé.
+
+**Corrections :**
+- **Toujours monter la région live**, en dehors du rendu conditionnel, et ne changer que son texte.
+- **Ou `placeholderData: keepPreviousData`** : pendant le chargement de la nouvelle recherche, React Query garde les
+  anciennes données. Le compteur reste monté, seul son texte change, et l'annonce a lieu.
+- **`aria-busy={isFetching}`** sur la région demande au lecteur d'écran d'attendre la fin du chargement avant
+  d'annoncer, ce qui évite d'annoncer un résultat intermédiaire.
+
+**Ce que `keepPreviousData` change pour l'UX :**
+- ✅ Plus de « flash » (liste, loader, liste) ni de saut de mise en page à chaque frappe.
+- ⚠️ L'utilisateur voit pendant un instant des résultats **périmés**. Il faut le signaler (opacité réduite grâce à
+  `isPlaceholderData`, comme dans Opérations) et éviter qu'il agisse sur une donnée périmée.
+
+*État dans Benefy : la page Opérations utilise déjà `keepPreviousData`. Pour Explorer, la correction est prévue
+dans A11Y-1.*
+
+---
+
+## 4. Rebranding et marque blanche
+
+Question d'architecture : réponse dans [ARCHITECTURE-reponses.md](ARCHITECTURE-reponses.md), § 7.
+
+---
+
+## 5. « Prefetch dans un `onMouseEnter` ou dans un loader de route : quelles différences ? »
+
+**Réponse courte :** ils lancent la requête à des moments différents, et ils se **combinent**. Le prefetch au
+survol prend de l'avance *avant* le clic ; le loader garantit que la requête part *dès* la navigation, quelle que
+soit la façon d'arriver sur la page. Dans les deux cas, React Query reste la seule source de vérité.
+
+```
+survol ──── ~300 ms ──── clic ──── navigation ──── rendu de la page
+  ▲                                   ▲                  ▲
+prefetch au survol               loader de route    useQuery seul
+```
+
+**Prefetch au survol ou au focus** (ce que fait Benefy) :
+- ✅ Le plus tôt possible : on gagne les 200 à 400 ms entre survol et clic, souvent assez pour que la page
+  s'affiche sans loader.
+- ✅ Simple : `useQueryClient()` dans le composant.
+- ❌ Ne couvre que ce lien : ni l'URL tapée, ni le bouton Retour, ni un lien venu d'ailleurs.
+- ❌ Pas de survol sur mobile : il faut `onTouchStart`, ou un préchargement quand la carte devient visible.
+- ❌ Requêtes inutiles quand on survole sans cliquer, limitées par le `staleTime`.
+
+**Loader de route :**
+- ✅ Couvre toutes les façons d'arriver sur la page.
+- ✅ Évite l'attente en cascade avec `lazy()` : le code de la page et les données se chargent **en parallèle**,
+  au lieu de « code, rendu, puis requête ».
+- ❌ Il faut donner le `queryClient` aux routes (une fonction `createRoutes(queryClient)` au lieu d'un tableau
+  statique).
+- ⚠️ Un loader qui attend `ensureQueryData` bloque la navigation jusqu'à la réponse. C'est un choix : pas de
+  loader visible, mais une navigation qui « attend ».
+
+**La réponse attendue d'un senior :** le loader remplit le cache (`ensureQueryData(merchantQuery(id))`), le
+composant lit toujours avec `useQuery` ou `useSuspenseQuery` et **les mêmes `queryOptions`** ; le `staleTime`
+évite la double requête. On ajoute le prefetch au survol, ou au toucher sur mobile, sur les liens les plus
+fréquents. À citer : `<Link prefetch="intent">` de React Router en mode framework, et le préchargement natif de
+TanStack Router.
+
+---
+
+## 6. « Pourquoi déplacer le focus sur le `<h1>` après une navigation dans une SPA ? »
+
+**Réponse courte :** lors d'un vrai chargement de page, le navigateur remet le focus en haut du document et le
+lecteur d'écran annonce le nouveau titre. Avec `history.pushState`, **rien de tout ça ne se produit** : le focus
+reste sur le lien cliqué, qui n'existe souvent plus, et l'utilisateur non voyant ne sait pas que la page a changé.
+
+- On place le focus sur le `<h1>` (`tabIndex={-1}` pour qu'il puisse le recevoir sans entrer dans l'ordre de
+  tabulation). Le lecteur d'écran annonce alors le titre, et la tabulation suivante repart de là.
+- **Dans Benefy :** le focus est déplacé **quand le titre apparaît** (données chargées ou écran 404), pas au
+  montage, puisque la page commence par un loader. L'effet dépend de l'id chargé : un rechargement en arrière-plan
+  ne vole pas le focus.
+- Pas d'anneau de focus sur ce titre : il n'est pas activable, un anneau laisserait croire le contraire.
+- **Compléments :** mettre à jour `document.title` (A11Y-1), et/ou annoncer le changement dans une région live
+  globale. React Router ne le fait pas pour nous ; d'autres frameworks, comme Next.js, ont un « route announcer ».
+
+---
+
+## 7. « Comment rendre toute une carte cliquable quand elle contient déjà un bouton ? »
+
+**Réponse courte :** pas en entourant la carte d'un `<a>` : un bouton dans un lien est du HTML invalide, et le
+comportement au clavier et au lecteur d'écran devient imprévisible. On utilise un **« stretched link »** : le lien
+est sur le titre, et son pseudo-élément `::after` en `position: absolute; inset: 0` couvre toute la carte. Les
+autres contrôles passent au-dessus avec `position: relative; z-index: 1`.
+
+- Le lecteur d'écran annonce un lien court et clair (« Le Petit Bistrot »), au lieu de tout le texte de la carte.
+- Un seul arrêt de tabulation pour la navigation, plus un pour le cœur.
+- L'anneau de focus est porté par la carte (`:has(.link:focus-visible)`), puisque c'est toute la carte qui est
+  cliquable.
+- **Limite :** on ne peut plus sélectionner le texte de la carte à la souris, puisque le lien le recouvre.
+- **Alternative :** un `onClick` sur l'`<article>`. À éviter : pas de vrai lien, donc pas de clic du milieu, pas de
+  « Ouvrir dans un nouvel onglet », et pas d'accès au clavier sans travail supplémentaire.
+
+---
+
+## 8. « Défilement infini ou pagination : comment choisir, et quels problèmes pose le défilement infini ? »
+
+**Réponse courte :** pagination quand l'utilisateur **cherche ou compare** (il doit retrouver une position,
+partager « la page 3 », atteindre le pied de page) ; défilement infini quand il **parcourt un flux** chronologique.
+Le bouton « Charger plus » est le meilleur compromis pour l'accessibilité. Benefy combine les deux : chargement
+automatique, et bouton toujours présent.
+
+**Accessibilité :**
+- **Contenu sous la liste inatteignable** : le pied de page recule à chaque chargement.
+- **Focus perdu** si l'élément qui déclenche le chargement est remplacé par un loader (voir question 2).
+- **Nouveaux contenus non annoncés :** il faut une région live (« 64 opérations · 20 affichées »), au sens du
+  critère WCAG 4.1.3 (messages d'état).
+- **Pas de contrôle** : avec un chargement purement automatique, l'utilisateur ne choisit pas de charger la suite.
+  Le bouton le lui rend.
+
+**Performance :**
+- **DOM qui grossit sans limite :** des milliers de nœuds ralentissent le rendu et la mémoire. Solution :
+  virtualiser la liste (`@tanstack/react-virtual`, ticket PERF-2), qui ne rend que les lignes visibles.
+- **Invalidation coûteuse :** React Query recharge **toutes** les pages déjà chargées, une par une, par exemple
+  après un transfert (WAL-1). L'option `maxPages` limite le nombre de pages gardées en cache.
+- **Déclenchement :** `IntersectionObserver` plutôt qu'un écouteur `scroll`, qui se déclenche en continu sur le
+  thread principal. Avec `rootMargin`, on charge un peu avant d'arriver en bas.
+
+**UX :**
+- **Retour arrière :** les données restent en cache (5 minutes par défaut), mais la position de défilement est
+  perdue, sauf avec `<ScrollRestoration />` de React Router.
+- **Pas de lien partageable** vers une position dans la liste.
+
+**Le point qui distingue un senior : offset ou curseur.** Avec `?page=2&pageSize=10` (offset), si une opération
+est ajoutée pendant que l'utilisateur fait défiler la liste, tout se décale d'un cran : la page 2 contient une
+ligne déjà affichée (doublon), ou en saute une. Une pagination par **curseur** (`?after=t-20`, l'API renvoie
+`nextCursor`) n'a pas ce problème ; `getNextPageParam` renvoie alors `lastPage.nextCursor`. L'API mockée de Benefy
+utilise un offset : à signaler si le backend était à concevoir.
+
+---
+
+## 9. « Pourquoi `useInfiniteQuery` ne peut-il pas partager sa query key avec un `useQuery` sur le même endpoint ? »
+
+**Réponse courte :** les deux n'enregistrent pas la même forme de données dans le cache. `useQuery` stocke la
+réponse telle quelle (`{ items, page, total }`) ; `useInfiniteQuery` stocke `{ pages: [...], pageParams: [...] }`.
+Avec la même clé, chaque hook lirait la donnée de l'autre et planterait (`data.pages` est `undefined`).
+
+- **Dans Benefy :** l'accueil affiche les 5 dernières opérations avec `transactionKeys.list(...)`, la page
+  Opérations utilise `transactionKeys.infinite(...)`.
+- Les deux clés commencent par `['transactions']` : `invalidateQueries({ queryKey: transactionKeys.all })`
+  invalide les deux d'un coup. C'est l'intérêt d'une *factory* de clés hiérarchique.
+- `infiniteQueryOptions` (comme `queryOptions`) attache le type des données à la clé :
+  `queryClient.getQueryData(options.queryKey)` est typé `InfiniteData<Paginated<Transaction>>`, sans annotation.
+
+---
+
+## 10. « Comment testez-vous un composant qui utilise `IntersectionObserver` avec Jest ? »
+
+**Réponse courte :** jsdom ne calcule aucune mise en page, il ne fournit donc pas `IntersectionObserver`. On
+installe un faux observateur qui enregistre les éléments observés, et le test déclenche l'intersection à la main,
+dans `act()` puisque cela met à jour l'état React.
+
+- **Dans Benefy :** `src/test/intersectionObserver.ts`, installé pour tous les tests dans `setup.ts`. Sinon, tout
+  test qui rend la page Opérations plante, même s'il ne parle pas de défilement. Les observateurs sont remis à
+  zéro après chaque test.
+- Le test vérifie le **résultat visible** (« 20 affichées », 20 lignes), pas que `fetchNextPage` a été appelé.
+- **Ce que ce test ne prouve pas :** la mise en page réelle (la sentinelle est-elle vraiment atteinte en
+  défilant ?). C'est le rôle d'un test E2E ou d'une vérification dans un vrai navigateur.
+- **Alternatives :** un mock dans chaque fichier de test (plus explicite, mais répété), ou une librairie comme
+  `react-intersection-observer`, qui fournit ses propres utilitaires de test.
+
+---
+
+## 11. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+
+**Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
+les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
+`worker.start()` échoue et `main.tsx` ne rend jamais l'application.
+
+- **Solutions :**
+  - USB + redirection de port depuis `chrome://inspect` : le téléphone ouvre `localhost:5173`, qui est sécurisé.
+    En bonus, les DevTools du téléphone s'affichent sur le PC.
+  - En Wi-Fi : le flag Chrome « Insecure origins treated as secure ».
+  - Un tunnel HTTPS (cloudflared), qui expose cependant le serveur de dev sur Internet.
+- **À retenir aussi :** plusieurs API demandent un contexte sécurisé : service workers, géolocalisation,
+  presse-papiers, `crypto.subtle`.
+- **Amélioration possible :** afficher un message d'erreur si `worker.start()` échoue, au lieu d'une page blanche.
+
+---
+
+## 12. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+
+**Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
+se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
+`['.trycloudflare.com']` pour un tunnel.
+
+- **Le DNS rebinding :** un site malveillant fait pointer son propre domaine vers `127.0.0.1`. Pour le navigateur,
+  c'est toujours le même domaine, donc la *same-origin policy* ne bloque rien : le site peut lire les réponses du
+  serveur de dev, donc ton code source. Vérifier l'en-tête `Host` déjoue l'attaque.
+- **`allowedHosts: true`** désactive complètement cette protection. Une liste précise suffit.
+- Ce réglage ne concerne que le serveur de **développement** : en production, l'application est servie par nginx.

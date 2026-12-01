@@ -31,7 +31,8 @@ les `fetch` dans le navigateur **et** dans les tests. Le même contrat sert donc
 - **Connexion** : store Zustand persistant, routes protégées, redirection vers la page demandée,
   déconnexion automatique sur une 401 (gérée globalement dans le `QueryCache`)
 - **Accueil** : soldes par avantage, total, 5 dernières opérations, états chargement / erreur / réessayer
-- **Opérations** : filtres **synchronisés avec l'URL**, pagination serveur, `keepPreviousData`
+- **Opérations** : filtres **synchronisés avec l'URL**, défilement infini (`useInfiniteQuery` +
+  `IntersectionObserver`) avec un bouton « Charger plus » pour le clavier, `keepPreviousData`
 - **Explorer** : recherche avec debounce, chips de catégorie (`aria-pressed`), filtre par avantage, tri
 - **Thème** : design tokens Sass (bleu nuit pour les actions, rouge de marque en accent), police Ubuntu
   auto-hébergée (voir [ARCHITECTURE.md § 9](docs/ARCHITECTURE.md#9-thème-visuel-et-design-tokens))
@@ -49,6 +50,9 @@ virtualisation, audit RGAA, Docker, et usage de l'IA dans le flux de dev).
 👉 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** : les choix techniques et les questions d'entretien associées.
 
 👉 **[docs/ARCHITECTURE-reponses.md](docs/ARCHITECTURE-reponses.md)** : les réponses aux questions d'entretien associées.
+
+👉 **[docs/QUESTIONS-TICKETS.md](docs/QUESTIONS-TICKETS.md)** : les questions d'entretien soulevées par chaque ticket
+(favoris, page détail, défilement infini…), et leurs [réponses](docs/QUESTIONS-TICKETS-reponses.md).
 
 ## Structure
 
