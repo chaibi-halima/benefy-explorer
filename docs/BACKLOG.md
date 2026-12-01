@@ -40,11 +40,12 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 ### WAL-1 🟡 Transfert entre soldes (mutation)
 **AO :** API REST, React Query (mutations)
 
-- [ ] Ajouter `POST /api/wallets/transfer` dans `mocks/handlers.ts`
+- [x] Ajouter `POST /api/wallets/transfer` dans `mocks/handlers.ts`
       (refuser si solde insuffisant → 422 + message)
-- [ ] Formulaire accessible : labels, message d'erreur lié avec `aria-describedby`
-- [ ] `useMutation` avec **mise à jour optimiste** + rollback en cas d'erreur
-- [ ] Invalider `walletKeys.all` et `transactionKeys.all` au succès
+- [x] Formulaire accessible : labels, message d'erreur lié avec `aria-describedby`
+- [x] `useMutation` avec **mise à jour optimiste** + rollback en cas d'erreur
+- [x] Invalider `walletKeys.all` et `transactionKeys.all` au succès
+      (fait dans `onSettled` : après un rollback aussi, on se resynchronise sur le serveur)
 
 ### UI-0 🟢 Thème visuel (hors backlog initial)
 **AO :** composants modulaires, Sass

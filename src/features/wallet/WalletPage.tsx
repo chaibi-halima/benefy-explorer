@@ -6,6 +6,7 @@ import { useAuthStore } from '@/features/auth/authStore';
 import { RecentTransactions } from '@/features/transactions/RecentTransactions';
 import { BalanceCard } from './BalanceCard';
 import { walletsQuery } from './api';
+import { TransferForm } from './TransferForm';
 import styles from './WalletPage.module.scss';
 
 export function WalletPage() {
@@ -34,6 +35,8 @@ export function WalletPage() {
           </div>
         )}
       </section>
+
+      {wallets && wallets.length > 1 && <TransferForm wallets={wallets} />}
 
       <section aria-labelledby="recent-title" className={styles.recent}>
         <div className={styles.sectionHeader}>

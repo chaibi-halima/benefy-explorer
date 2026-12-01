@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -38,5 +39,101 @@ describe('Page Accueil (portefeuille)', () => {
     server.use(http.get('/api/wallets', () => HttpResponse.json({ code: 'UNAUTHORIZED', message: '' }, { status: 401 })));
     renderApp('/');
     expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeInTheDocument();
+  });
+});
+
+describe('Transfert entre soldes', () => {
+  beforeEach(loginAsDemoUser);
+
+  const balanceOf = (label: string) => screen.getByRole('article', { name: label });
+
+  async function fillTransfer(user: UserEvent, { from, to, amount }: { from: string; to: string; amount: string }) {
+    await screen.findByRole('article', { name: 'Repas' });
+    await user.selectOptions(screen.getByLabelText('Depuis'), from);
+    await user.selectOptions(screen.getByLabelText('Vers'), to);
+    await user.clear(screen.getByLabelText('Montant'));
+    await user.type(screen.getByLabelText('Montant'), amount);
+    await user.click(screen.getByRole('button', { name: 'Transférer' }));
+  }
+
+  it('transfère un montant, met à jour les soldes et les dernières opérations', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await fillTransfer(user, { from: 'Repas', to: 'Cadeaux', amount: '20' });
+
+    expect(await screen.findByText(/Transfert de 20,00\s€ effectué/)).toBeInTheDocument();
+    expect(within(balanceOf('Repas')).getByText(/122,50/)).toBeInTheDocument();
+    expect(within(balanceOf('Cadeaux')).getByText(/100,00/)).toBeInTheDocument();
+    // les opérations ont été invalidées puis rechargées
+    expect(await screen.findByText('Transfert vers Cadeaux')).toBeInTheDocument();
+  });
+
+  it('affiche les nouveaux soldes avant la réponse du serveur (mise à jour optimiste)', async () => {
+    let respond!: () => void;
+    const serverAnswer = new Promise<void>((resolve) => (respond = resolve));
+    server.use(
+      http.post('/api/wallets/transfer', async () => {
+        await serverAnswer;
+        // pas de return : la requête continue vers le vrai handler du mock
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await fillTransfer(user, { from: 'Repas', to: 'Cadeaux', amount: '12,50' });
+
+    expect(within(balanceOf('Repas')).getByText(/130,00/)).toBeInTheDocument();
+    expect(within(balanceOf('Cadeaux')).getByText(/92,50/)).toBeInTheDocument();
+
+    respond();
+    expect(await screen.findByText(/Transfert de 12,50\s€ effectué/)).toBeInTheDocument();
+  });
+
+  it('annule la mise à jour optimiste et affiche l’erreur du serveur sous le montant', async () => {
+    server.use(
+      http.post('/api/wallets/transfer', () =>
+        HttpResponse.json(
+          { code: 'INSUFFICIENT_FUNDS', message: 'Solde Repas insuffisant pour ce transfert.' },
+          { status: 422 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await fillTransfer(user, { from: 'Repas', to: 'Cadeaux', amount: '20' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Solde Repas insuffisant pour ce transfert.');
+    const amount = screen.getByLabelText('Montant');
+    expect(amount).toHaveAttribute('aria-invalid', 'true');
+    expect(amount).toHaveAccessibleDescription(/Solde Repas insuffisant/);
+    // rollback : les soldes reviennent à leur valeur d'avant
+    expect(within(balanceOf('Repas')).getByText(/142,50/)).toBeInTheDocument();
+    expect(within(balanceOf('Cadeaux')).getByText(/80,00/)).toBeInTheDocument();
+  });
+
+  it('valide le formulaire avant tout appel au serveur', async () => {
+    let calls = 0;
+    server.use(
+      http.post('/api/wallets/transfer', () => {
+        calls += 1;
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await fillTransfer(user, { from: 'Repas', to: 'Cadeaux', amount: '200' });
+    const amount = screen.getByLabelText('Montant');
+    expect(amount).toHaveAttribute('aria-invalid', 'true');
+    expect(amount).toHaveAccessibleDescription(/supérieur au solde disponible/);
+
+    await fillTransfer(user, { from: 'Repas', to: 'Repas', amount: '10' });
+    expect(screen.getByLabelText('Vers')).toHaveAccessibleDescription('Choisissez un solde différent de la source.');
+
+    await fillTransfer(user, { from: 'Repas', to: 'Cadeaux', amount: 'abc' });
+    expect(screen.getByLabelText('Montant')).toHaveAccessibleDescription('Saisissez un montant positif, par exemple 12,50.');
+
+    expect(calls).toBe(0);
   });
 });

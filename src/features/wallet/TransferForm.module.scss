@@ -1,0 +1,75 @@
+@use '@/styles/tokens' as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  padding: $space-6;
+  background: $color-surface;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-md;
+
+  h2 {
+    margin: 0;
+  }
+}
+.fields {
+  display: grid;
+  gap: $space-4;
+
+  @include from-md {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+
+  label {
+    font-size: 0.875rem;
+    font-weight: $font-weight-bold;
+  }
+  select,
+  input {
+    @include input-base;
+    width: 100%;
+  }
+  [aria-invalid='true'] {
+    border-color: $color-danger;
+  }
+}
+.amount {
+  position: relative;
+
+  input {
+    padding-right: $space-8;
+  }
+  span {
+    position: absolute;
+    top: 50%;
+    right: $space-3;
+    transform: translateY(-50%);
+    color: $color-text-muted;
+  }
+}
+.error {
+  margin: 0;
+  font-size: 0.875rem;
+  color: $color-danger;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-4;
+}
+.success {
+  margin: 0;
+  font-weight: $font-weight-bold;
+  color: $color-success;
+
+  &:empty {
+    display: none;
+  }
+}

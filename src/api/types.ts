@@ -13,6 +13,17 @@ export interface Wallet {
   expiresAt: string | null;
 }
 
+/**
+ * POST /api/wallets/transfer → 200 avec la liste des soldes à jour (Wallet[]).
+ * Erreurs 422 : `INSUFFICIENT_FUNDS` (solde insuffisant), `INVALID_TRANSFER` (montant ≤ 0, même solde).
+ */
+export interface TransferRequest {
+  from: BenefitType;
+  to: BenefitType;
+  /** Montant en euros, 2 décimales au plus */
+  amount: number;
+}
+
 export type TransactionKind = 'debit' | 'credit';
 
 export interface Transaction {
