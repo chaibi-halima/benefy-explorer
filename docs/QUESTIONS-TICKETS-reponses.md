@@ -281,7 +281,53 @@ seule qui fait foi, puisque n'importe qui peut envoyer une requête sans passer 
 
 ---
 
-## 13. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 13. « React Hook Form + Zod ou un simple `useState` pour un formulaire : comment choisissez-vous ? »
+
+**Réponse courte :** pour 2 ou 3 champs, `useState` et une fonction de validation pure suffisent : pas de
+dépendance, et tout est visible. Dès qu'il y a de la validation entre plusieurs champs, des erreurs serveur à
+replacer sur les champs, beaucoup de champs ou des listes dynamiques, je passe à React Hook Form + Zod.
+
+**Ce qu'apporte React Hook Form :**
+- **Champs non contrôlés** (`register`) : la saisie ne re-rend pas tout le formulaire. Sur 3 champs, le gain est
+  négligeable ; sur un formulaire de 40 champs, il se mesure.
+- **Focus sur le premier champ en erreur** à la soumission (`shouldFocusError`, activé par défaut). C'est la bonne
+  pratique d'accessibilité qu'on oublie le plus souvent à la main, et elle manque dans le `TransferForm` actuel.
+- **Le moment de la validation** se configure : `onSubmit`, `onBlur`, `onTouched` (à la sortie du champ la
+  première fois, puis à chaque frappe), `onChange`.
+- **Les états du formulaire** : `isDirty` (prévenir avant de quitter une page modifiée), `touchedFields`,
+  `isSubmitting`.
+- **Les erreurs du serveur** se replacent sur un champ avec `setError('amount', { message })`, et s'affichent comme
+  les autres.
+- **Les listes dynamiques** (`useFieldArray`) : ajouter ou retirer des lignes, par exemple plusieurs bénéficiaires.
+
+**Ce qu'apporte Zod :**
+- **Une seule source de vérité** : le schéma décrit les règles **et** donne le type TypeScript (`z.infer`, ou
+  `z.input` / `z.output` quand une transformation change le type, par exemple « 12,50 » → `12.5`).
+- **Des règles entre champs** avec `.refine` (source ≠ destination), placées sur le bon champ avec `path`.
+- **Un schéma réutilisable** : formulaire, validation des réponses de l'API (ticket ARCH-3), et backend si le code
+  est partagé dans un monorepo.
+- Les règles qui dépendent de données (le solde) passent par une fonction qui construit le schéma :
+  `transferSchema(wallets)`.
+
+**Ce que ça coûte :**
+- Deux dépendances, et une abstraction à apprendre : `register` pour les champs natifs, `Controller` pour les
+  composants contrôlés (sélecteur de date, combobox).
+- Les composants du design system doivent transmettre leur `ref` pour fonctionner avec `register` (React 19 :
+  `ref` est une prop ordinaire).
+
+**Les autres options :**
+- **`useActionState` de React 19** : le formulaire appelle une *action* ; React gère l'état « en cours » et le
+  résultat. Pensé pour les Server Actions d'un framework ; la validation reste à écrire, souvent avec Zod.
+- **Validation native** (`required`, `pattern`) : rapide pour un prototype, mais les messages et leur affichage
+  dépendent du navigateur et sont peu personnalisables.
+
+**À dire en entretien :** le choix dépend de la complexité du formulaire, pas d'une règle d'équipe appliquée
+partout. Et quel que soit l'outil, les tests ne changent pas : ils vérifient ce que voit l'utilisateur (messages,
+`aria-invalid`, aucune requête si invalide), pas la librairie utilisée.
+
+---
+
+## 14. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -298,7 +344,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 14. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 15. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
