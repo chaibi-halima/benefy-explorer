@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { apiFetch } from '@/api/client';
-import type { BenefitType, Merchant, MerchantCategory } from '@/api/types';
+import { type BenefitType, type MerchantCategory, merchantSchema } from '@/api/types';
 
 export interface MerchantSearch {
   q: string;
@@ -18,7 +18,7 @@ export const merchantKeys = {
 export const merchantsQuery = (search: MerchantSearch) =>
   queryOptions({
     queryKey: merchantKeys.search(search),
-    queryFn: ({ signal }) => apiFetch<Merchant[]>('/merchants', { query: { ...search }, signal }),
+    queryFn: ({ signal }) => apiFetch('/merchants', { query: { ...search }, signal, schema: merchantSchema.array() }),
     staleTime: 60_000,
   });
 
@@ -30,6 +30,6 @@ export const merchantsQuery = (search: MerchantSearch) =>
 export const merchantQuery = (id: string) =>
   queryOptions({
     queryKey: merchantKeys.detail(id),
-    queryFn: ({ signal }) => apiFetch<Merchant>(`/merchants/${encodeURIComponent(id)}`, { signal }),
+    queryFn: ({ signal }) => apiFetch(`/merchants/${encodeURIComponent(id)}`, { signal, schema: merchantSchema }),
     staleTime: 60_000,
   });

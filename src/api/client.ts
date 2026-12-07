@@ -1,4 +1,5 @@
-import type { ApiErrorBody } from './types';
+import { z } from 'zod';
+import { apiErrorBodySchema } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -11,7 +12,15 @@ export class ApiError extends Error {
   }
 }
 
-const BASE_URL = '/api';
+/**
+ * Configuration injectée au démarrage par `main.tsx` (lu depuis `VITE_API_URL`).
+ * Le client ne lit pas `import.meta.env` lui-même : il reste testable sous Jest (CommonJS),
+ * et c'est l'application qui décide de sa configuration, pas le module réseau.
+ */
+let baseUrl = '/api';
+export function configureApi(config: { baseUrl: string }) {
+  baseUrl = config.baseUrl.replace(/\/+$/, '');
+}
 
 let tokenGetter: () => string | null = () => null;
 /** Permet au store d'auth d'injecter le token sans dépendance circulaire. */
@@ -21,19 +30,28 @@ export function setTokenGetter(getter: () => string | null) {
 
 type Query = Record<string, string | number | boolean | undefined | null>;
 
+interface FetchOptions {
+  method?: string;
+  body?: unknown;
+  query?: Query;
+  signal?: AbortSignal;
+}
+
 function buildUrl(path: string, query?: Query) {
-  // On utilise une base factice pour bénéficier de URLSearchParams, puis on ne garde que path+search
-  const url = new URL(BASE_URL + path, 'http://localhost');
+  // Une base relative (« /api ») est résolue sur l'origine de la page ; une base absolue
+  // (« https://api.exemple.fr/v1 ») est gardée telle quelle.
+  const url = new URL(baseUrl + path, globalThis.location?.origin ?? 'http://localhost');
   Object.entries(query ?? {}).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
   });
-  return url.pathname + url.search;
+  return url.href;
 }
 
-export async function apiFetch<T>(
-  path: string,
-  options: { method?: string; body?: unknown; query?: Query; signal?: AbortSignal } = {},
-): Promise<T> {
+/** Avec un schéma : la réponse est validée et typée par lui. */
+export function apiFetch<S extends z.ZodType>(path: string, options: FetchOptions & { schema: S }): Promise<z.output<S>>;
+/** Sans schéma : pour les réponses sans corps (204) ; rien n'est renvoyé. */
+export function apiFetch(path: string, options?: FetchOptions): Promise<void>;
+export async function apiFetch(path: string, options: FetchOptions & { schema?: z.ZodType } = {}): Promise<unknown> {
   const token = tokenGetter();
   const res = await fetch(buildUrl(path, options.query), {
     method: options.method ?? 'GET',
@@ -47,9 +65,24 @@ export async function apiFetch<T>(
   });
 
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
-    throw new ApiError(res.status, body?.code ?? 'UNKNOWN', body?.message ?? res.statusText);
+    const body = apiErrorBodySchema.safeParse(await res.json().catch(() => null));
+    throw new ApiError(
+      res.status,
+      body.success ? body.data.code : 'UNKNOWN',
+      body.success ? body.data.message : res.statusText,
+    );
   }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  if (res.status === 204 || !options.schema) return undefined;
+
+  const result = options.schema.safeParse(await res.json());
+  if (!result.success) {
+    // Le serveur a répondu, mais pas ce que le contrat promet : erreur explicite plutôt
+    // qu'un « NaN € » ou un plantage plus loin dans un composant.
+    throw new ApiError(
+      res.status,
+      'INVALID_RESPONSE',
+      `Réponse inattendue de ${path} :\n${z.prettifyError(result.error)}`,
+    );
+  }
+  return result.data;
 }

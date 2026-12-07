@@ -67,10 +67,35 @@ le faire.*
 *Pistes : nombre de champs, validation entre champs, erreurs serveur, focus sur l'erreur, re-rendus,
 réutilisation du schéma (pratique : ticket FORM-1).*
 
+## UI-1 : design system minimal
+
+**14. « Comment relier correctement un libellé, une aide et un message d'erreur à un champ, et pourquoi générer
+les id avec `useId` ? »**
+*Pistes : `<label htmlFor>`, `aria-describedby`, `aria-invalid`, `role="alert"`, id uniques et rendu serveur.*
+
+**15. « `forwardRef` est-il encore nécessaire en React 19 ? Pourquoi un composant de design system doit-il
+transmettre sa `ref` ? »**
+*Pistes : `ref` comme prop ordinaire, focus, librairies de formulaires, mesure du DOM.*
+
+**16. « Une story Storybook doit-elle montrer un état ou tester une interaction ? »**
+*Pistes : la story « Non favori » qui s'affichait en favori ; documentation, tests visuels, fonction `play`.*
+
+## ARCH-3 : variables d'environnement et validation des réponses
+
+**17. « Votre API renvoie un champ dont le type a changé. Comment le front s'en aperçoit-il, et où placez-vous
+la validation ? »**
+*Pistes : frontière réseau, `as T`, zod comme source des types, erreur explicite, coût.*
+
+**18. « Peut-on mettre une clé d'API dans une variable `VITE_*` ? Pourquoi le `.env` est-il commité ? »**
+*Pistes : ce qui finit dans le bundle, `.env` et `.env.local`, secrets côté serveur.*
+
+**19. « Comment testez-vous avec Jest un module qui lit `import.meta.env` ? »**
+*Pistes : CommonJS, injection de la configuration, un seul point de lecture.*
+
 ## Outillage (questions posées pendant la session)
 
-**14. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**20. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**15. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**21. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { apiFetch, setTokenGetter } from '@/api/client';
-import type { LoginResponse, User } from '@/api/types';
+import { loginResponseSchema, type User } from '@/api/types';
 
 interface AuthState {
   token: string | null;
@@ -16,9 +16,10 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       user: null,
       login: async (email, password) => {
-        const { token, user } = await apiFetch<LoginResponse>('/auth/login', {
+        const { token, user } = await apiFetch('/auth/login', {
           method: 'POST',
           body: { email, password },
+          schema: loginResponseSchema,
         });
         set({ token, user });
       },

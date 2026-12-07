@@ -35,3 +35,11 @@ disable-model-invocation: true
 
 7. **Clôturer.** Coche les cases faites dans `docs/BACKLOG.md`, propose un message de commit Conventional Commits,
    et résume en 5 lignes max : ce qui a été fait, ce qui reste, et **une question d'entretien** que ce ticket prépare.
+
+8. **Questions d'entretien**, sans attendre que je le demande : ajoute une section `## $ARGUMENTS : <titre>` dans
+   `docs/QUESTIONS-TICKETS.md`, avec 2 ou 3 questions que le ticket prépare, plus celles que je t'ai posées
+   pendant le ticket, chacune suivie de *pistes* en italique. Écris les réponses dans
+   `docs/QUESTIONS-TICKETS-reponses.md` : une réponse courte, puis les arguments, puis le lien avec le code de Benefy.
+   - La numérotation suit l'ordre du fichier : les sections de tickets passent avant « Outillage », dont tu
+     renumérotes les questions.
+   - Ces deux fichiers font partie des commits du ticket, sur la même branche.
