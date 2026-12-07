@@ -13,62 +13,17 @@
   margin: $space-1 0 0;
   color: $color-text-muted;
 }
-.search input {
-  @include input-base;
-  width: 100%;
-  min-height: 52px;
-  padding: $space-3 $space-4;
-  border-radius: $radius-md;
-  font-size: 1rem;
-  box-shadow: $shadow-sm;
-}
 .chips {
   display: flex;
   gap: $space-2;
   overflow-x: auto;
   padding-bottom: $space-1;
 }
-.chip {
-  flex: none;
-  padding: $space-2 $space-4;
-  min-height: 44px;
-  border: 1px solid $color-border-strong;
-  border-radius: $radius-pill;
-  background: $color-surface;
-  color: $color-text;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: $font-weight-bold;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
-
-  &:hover {
-    border-color: $color-primary-700;
-  }
-  &[aria-pressed='true'] {
-    background: $color-primary-700;
-    border-color: $color-primary-700;
-    color: $color-text-on-accent;
-  }
-}
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: $space-4;
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: $space-1;
-    font-size: 0.875rem;
-    font-weight: $font-weight-bold;
-  }
-  select {
-    @include input-base;
-  }
 }
 .count {
   margin: 0;

@@ -1,16 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { BenefitType, MerchantCategory } from '@/api/types';
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue';
 import { benefitLabels } from '@/shared/ui/BenefitBadge';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
+import { Select, type SelectOption } from '@/shared/ui/Select';
 import { EmptyState, ErrorState, Loader } from '@/shared/ui/States';
-import { merchantsQuery } from './api';
+import { TextField } from '@/shared/ui/TextField';
+import { type MerchantSearch, merchantsQuery } from './api';
 import { categoryLabels } from './categories';
 import { useExplorerStore } from './explorerStore';
 import { useFavoritesStore } from './favoritesStore';
 import { MerchantCard } from './MerchantCard';
 import styles from './ExplorerPage.module.scss';
+
+const benefitOptions: SelectOption<BenefitType | ''>[] = [
+  { value: '', label: 'Tous' },
+  ...(Object.keys(benefitLabels) as BenefitType[]).map((b) => ({ value: b, label: benefitLabels[b] })),
+];
+const sortOptions: SelectOption<MerchantSearch['sort']>[] = [
+  { value: 'distance', label: 'Distance' },
+  { value: 'rating', label: 'Note' },
+];
 
 export function ExplorerPage() {
   const {
@@ -29,7 +41,6 @@ export function ExplorerPage() {
   } = useExplorerStore();
   const favoriteIds = useFavoritesStore((s) => s.ids);
   const debouncedQ = useDebouncedValue(q, 300);
-  const searchId = useId();
 
   const { data, isPending, isError, isFetching, refetch } = useQuery(
     merchantsQuery({ q: debouncedQ, category, benefit, sort }),
@@ -86,12 +97,11 @@ export function ExplorerPage() {
         <p className={styles.subtitle}>Trouvez où utiliser vos avantages près de chez vous.</p>
       </header>
 
-      <div role="search" className={styles.search}>
-        <label htmlFor={searchId} className="visually-hidden">
-          Rechercher un commerçant ou une ville
-        </label>
-        <input
-          id={searchId}
+      <div role="search">
+        <TextField
+          label="Rechercher un commerçant ou une ville"
+          hideLabel
+          size="lg"
           type="search"
           placeholder="Rechercher un commerçant ou une ville…"
           value={q}
@@ -101,49 +111,23 @@ export function ExplorerPage() {
 
       <div className={styles.chips} role="group" aria-label="Catégories">
         {(Object.keys(categoryLabels) as MerchantCategory[]).map((c) => (
-          <button
-            key={c}
-            type="button"
-            className={styles.chip}
-            aria-pressed={category === c}
-            onClick={() => setCategory(category === c ? undefined : c)}
-          >
+          <Chip key={c} pressed={category === c} onClick={() => setCategory(category === c ? undefined : c)}>
             {categoryLabels[c]}
-          </button>
+          </Chip>
         ))}
       </div>
 
       <div className={styles.toolbar}>
-        <label>
-          <span>Avantage accepté</span>
-          <select
-            value={benefit ?? ''}
-            onChange={(e) => setBenefit((e.target.value || undefined) as BenefitType | undefined)}
-          >
-            <option value="">Tous</option>
-            {(Object.keys(benefitLabels) as BenefitType[]).map((b) => (
-              <option key={b} value={b}>
-                {benefitLabels[b]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Trier par</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as 'distance' | 'rating')}>
-            <option value="distance">Distance</option>
-            <option value="rating">Note</option>
-          </select>
-        </label>
-        <button
-          ref={favoritesToggleRef}
-          type="button"
-          className={styles.chip}
-          aria-pressed={favoritesOnly}
-          onClick={() => setFavoritesOnly(!favoritesOnly)}
-        >
+        <Select
+          label="Avantage accepté"
+          value={benefit ?? ''}
+          options={benefitOptions}
+          onValueChange={(b) => setBenefit(b || undefined)}
+        />
+        <Select label="Trier par" value={sort} options={sortOptions} onValueChange={setSort} />
+        <Chip ref={favoritesToggleRef} pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>
           Favoris uniquement
-        </button>
+        </Chip>
         <Button variant="ghost" onClick={reset}>
           Réinitialiser
         </Button>

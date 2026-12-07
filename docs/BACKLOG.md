@@ -62,9 +62,10 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 ### UI-1 🟢 Design system minimal
 **AO :** composants modulaires, Sass
 
-- [ ] Extraire `Select`, `TextField`, `Chip` dans `shared/ui` (aujourd'hui dupliqués)
-- [ ] Chaque composant : props typées, `forwardRef` si besoin, styles via tokens Sass
-- [ ] Bonus : Storybook avec un story par état (défaut, erreur, désactivé)
+- [x] Extraire `Select`, `TextField`, `Chip` dans `shared/ui` (aujourd'hui dupliqués)
+- [x] Chaque composant : props typées, `forwardRef` si besoin, styles via tokens Sass
+      (React 19 : `ref` est une prop ordinaire, `forwardRef` n'est plus nécessaire)
+- [x] Bonus : Storybook avec un story par état (défaut, erreur, désactivé)
 
 ---
 
@@ -85,6 +86,21 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 ### ARCH-3 🟡 Variables d'environnement et vrai backend
 - [ ] `VITE_API_URL` et `VITE_USE_MOCKS` ; MSW activé seulement si `VITE_USE_MOCKS=true`
 - [ ] Valider les réponses API avec **zod** (le contrat n'est plus « supposé »)
+- [ ] Faux backend : sauvegarder ses données (soldes, opérations) dans le `sessionStorage` en dev, pour
+      qu'un transfert survive au rechargement de la page ; les tests repartent de zéro (`resetMockData`)
+
+### FORM-1 🟡 Formulaires avec React Hook Form + Zod
+**AO :** composants React réutilisables, bonnes pratiques
+
+> Prérequis : UI-1 (`TextField` et `Select` qui transmettent leur `ref`) et ARCH-3 (zod installé).
+
+- [ ] Migrer `TransferForm` vers `useForm` + `zodResolver` : un schéma Zod pour les règles
+      (montant, soldes différents, solde suffisant) et le type du formulaire déduit du schéma (`z.infer`)
+- [ ] Afficher le 422 du serveur sur le champ Montant avec `setError`
+- [ ] Focus sur le premier champ en erreur à la soumission, validation au premier passage (`mode: 'onTouched'`)
+- [ ] Garder les tests existants de WAL-1 **sans les modifier** : ils décrivent le comportement, pas l'implémentation
+- [ ] Comparer les deux versions dans un court ADR (`docs/adr/002-formulaires.md`) : lignes de code,
+      re-rendus mesurés au Profiler, accessibilité, quand choisir l'une ou l'autre
 
 ### TEST-1 🟢 Couverture
 **AO :** tests automatisés (Jest, RTL)
@@ -123,6 +139,8 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 - [ ] Ajouter `@axe-core/playwright` dans les tests E2E
 - [ ] Parcours complet au clavier et au lecteur d'écran (NVDA ou VoiceOver)
 - [ ] Annoncer les changements de page (titre du document + focus)
+- [ ] Corriger le contraste du texte de `BenefitBadge` (Repas 3,58, Cadeaux 4,34, Mobilité 3,71 ;
+      4,5 exigé) : signalé par l'addon a11y de Storybook pendant UI-1
 
 ### OPS-1 🟢 Docker et CI
 **AO :** Git, Docker, CI/CD

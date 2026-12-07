@@ -63,10 +63,14 @@ le faire.*
 **12. « Pourquoi valider un formulaire côté client si le serveur valide déjà ? »**
 *Pistes : qui fait foi ; ce qui peut changer entre l'affichage et l'envoi.*
 
+**13. « React Hook Form + Zod ou un simple `useState` pour un formulaire : comment choisissez-vous ? »**
+*Pistes : nombre de champs, validation entre champs, erreurs serveur, focus sur l'erreur, re-rendus,
+réutilisation du schéma (pratique : ticket FORM-1).*
+
 ## Outillage (questions posées pendant la session)
 
-**13. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**14. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**14. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**15. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*

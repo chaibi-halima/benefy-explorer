@@ -28,16 +28,6 @@
   font-size: 0.875rem;
   color: $color-text-muted;
 }
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: $space-1;
-  font-weight: $font-weight-bold;
-
-  input {
-    @include input-base;
-  }
-}
 .error {
   margin: 0;
   color: $color-danger;

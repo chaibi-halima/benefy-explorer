@@ -3,6 +3,8 @@ import { ApiError } from '@/api/client';
 import type { BenefitType, Wallet } from '@/api/types';
 import { formatEuro } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/Button';
+import { Select } from '@/shared/ui/Select';
+import { TextField } from '@/shared/ui/TextField';
 import { useTransfer } from './api';
 import { parseAmount, type TransferErrors, validateTransfer } from './transfer';
 import styles from './TransferForm.module.scss';
@@ -15,6 +17,7 @@ export function TransferForm({ wallets }: { wallets: Wallet[] }) {
   const [success, setSuccess] = useState('');
   const transfer = useTransfer();
   const id = useId();
+  const walletOptions = wallets.map((w) => ({ value: w.benefit, label: w.label }));
 
   // Le refus du serveur (solde insuffisant…) concerne le montant : on l'affiche sous ce champ.
   const serverError = transfer.isError
@@ -60,75 +63,40 @@ export function TransferForm({ wallets }: { wallets: Wallet[] }) {
       <h2 id={`${id}-title`}>Transférer entre mes soldes</h2>
 
       <div className={styles.fields}>
-        <div className={styles.field}>
-          <label htmlFor={`${id}-from`}>Depuis</label>
-          <select
-            id={`${id}-from`}
-            value={from}
-            onChange={(e) => {
-              setFrom(e.target.value as BenefitType);
-              clearError('to');
-              clearError('amount');
-            }}
-          >
-            {wallets.map((w) => (
-              <option key={w.benefit} value={w.benefit}>
-                {w.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className={styles.field}>
-          <label htmlFor={`${id}-to`}>Vers</label>
-          <select
-            id={`${id}-to`}
-            value={to}
-            aria-invalid={errors.to ? true : undefined}
-            aria-describedby={errors.to ? `${id}-to-error` : undefined}
-            onChange={(e) => {
-              setTo(e.target.value as BenefitType);
-              clearError('to');
-            }}
-          >
-            {wallets.map((w) => (
-              <option key={w.benefit} value={w.benefit}>
-                {w.label}
-              </option>
-            ))}
-          </select>
-          {errors.to && (
-            <p id={`${id}-to-error`} className={styles.error} role="alert">
-              {errors.to}
-            </p>
-          )}
-        </div>
-
-        <div className={styles.field}>
-          <label htmlFor={`${id}-amount`}>Montant</label>
-          <div className={styles.amount}>
-            {/* texte + inputMode : accepte la virgule française, clavier numérique sur mobile */}
-            <input
-              id={`${id}-amount`}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={amount}
-              aria-invalid={amountError ? true : undefined}
-              aria-describedby={amountError ? `${id}-amount-error` : undefined}
-              onChange={(e) => {
-                setAmount(e.target.value);
-                clearError('amount');
-              }}
-            />
-            <span aria-hidden="true">€</span>
-          </div>
-          {amountError && (
-            <p id={`${id}-amount-error`} className={styles.error} role="alert">
-              {amountError}
-            </p>
-          )}
-        </div>
+        <Select
+          label="Depuis"
+          value={from}
+          options={walletOptions}
+          onValueChange={(value) => {
+            setFrom(value);
+            clearError('to');
+            clearError('amount');
+          }}
+        />
+        <Select
+          label="Vers"
+          value={to}
+          options={walletOptions}
+          error={errors.to}
+          onValueChange={(value) => {
+            setTo(value);
+            clearError('to');
+          }}
+        />
+        {/* texte + inputMode : accepte la virgule française, clavier numérique sur mobile */}
+        <TextField
+          label="Montant"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          suffix="€"
+          value={amount}
+          error={amountError}
+          onChange={(e) => {
+            setAmount(e.target.value);
+            clearError('amount');
+          }}
+        />
       </div>
 
       <div className={styles.actions}>

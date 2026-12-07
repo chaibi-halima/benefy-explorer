@@ -4,6 +4,7 @@ import type { BenefitType, TransactionKind } from '@/api/types';
 import { useIntersection } from '@/shared/lib/useIntersection';
 import { Button } from '@/shared/ui/Button';
 import { benefitLabels } from '@/shared/ui/BenefitBadge';
+import { Select, type SelectOption } from '@/shared/ui/Select';
 import { EmptyState, ErrorState, Loader } from '@/shared/ui/States';
 import { transactionsInfiniteQuery } from './api';
 import { TransactionRow } from './TransactionRow';
@@ -15,6 +16,16 @@ import styles from './TransactionsPage.module.scss';
  * et compatibles avec le bouton "précédent" du navigateur. La position dans la liste
  * (nombre de pages chargées), elle, n'y est pas : elle n'a pas de sens à partager.
  */
+const benefitOptions: SelectOption<BenefitType | ''>[] = [
+  { value: '', label: 'Tous' },
+  ...(Object.keys(benefitLabels) as BenefitType[]).map((b) => ({ value: b, label: benefitLabels[b] })),
+];
+const kindOptions: SelectOption<TransactionKind | ''>[] = [
+  { value: '', label: 'Tous' },
+  { value: 'debit', label: 'Dépenses' },
+  { value: 'credit', label: 'Chargements' },
+];
+
 export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const benefit = (params.get('benefit') as BenefitType | null) ?? undefined;
@@ -59,25 +70,20 @@ export function TransactionsPage() {
       <h1>Mes opérations</h1>
 
       <div className={styles.filters} role="group" aria-label="Filtres">
-        <label>
-          <span>Avantage</span>
-          <select value={benefit ?? ''} onChange={(e) => updateParam('benefit', e.target.value)}>
-            <option value="">Tous</option>
-            {(Object.keys(benefitLabels) as BenefitType[]).map((b) => (
-              <option key={b} value={b}>
-                {benefitLabels[b]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Type</span>
-          <select value={kind ?? ''} onChange={(e) => updateParam('kind', e.target.value)}>
-            <option value="">Tous</option>
-            <option value="debit">Dépenses</option>
-            <option value="credit">Chargements</option>
-          </select>
-        </label>
+        <Select
+          label="Avantage"
+          className={styles.filter}
+          value={benefit ?? ''}
+          options={benefitOptions}
+          onValueChange={(b) => updateParam('benefit', b)}
+        />
+        <Select
+          label="Type"
+          className={styles.filter}
+          value={kind ?? ''}
+          options={kindOptions}
+          onValueChange={(k) => updateParam('kind', k)}
+        />
       </div>
 
       {isPending && <Loader />}
