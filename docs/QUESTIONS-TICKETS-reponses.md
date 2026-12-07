@@ -327,7 +327,116 @@ partout. Et quel que soit l'outil, les tests ne changent pas : ils vérifient ce
 
 ---
 
-## 14. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 14. « Comment relier correctement un libellé, une aide et un message d'erreur à un champ, et pourquoi générer les id avec `useId` ? »
+
+**Réponse courte :** le libellé nomme le champ (`<label htmlFor={id}>`), l'aide et l'erreur le **décrivent**
+(`aria-describedby="id-erreur id-aide"`), et `aria-invalid` signale l'erreur. Les id viennent de `useId` :
+uniques même si le composant apparaît plusieurs fois, et identiques entre le rendu serveur et le client.
+
+- **Nom ou description :** le lecteur d'écran lit le nom (« Montant »), puis le rôle, puis la description
+  (« Montant supérieur au solde disponible »). Mettre l'erreur dans le libellé changerait le nom du champ, et
+  casserait les tests et les commandes vocales qui l'utilisent.
+- **Ordre dans `aria-describedby` :** l'erreur d'abord, puis l'aide, puis la valeur passée par l'appelant
+  (le `TextField` de Benefy fusionne les trois au lieu d'écraser celle de l'appelant).
+- **`role="alert"`** fait annoncer l'erreur dès qu'elle apparaît ; `aria-describedby` la fait relire quand on
+  revient sur le champ. Les deux sont complémentaires.
+- **Pourquoi pas un id écrit à la main** (`id="montant"`) : deux formulaires sur la même page auraient le même id,
+  et `aria-describedby` pointerait vers le mauvais message. Un compteur maison, lui, diffère entre serveur et
+  client (erreur d'hydratation) ; `useId` règle les deux problèmes.
+- **Libellé masqué** (`hideLabel` pour la recherche d'Explorer) : le libellé reste dans le DOM, masqué
+  visuellement (`.visually-hidden`), plutôt qu'un simple `placeholder`, qui disparaît à la saisie et n'est pas
+  un nom fiable.
+
+---
+
+## 15. « `forwardRef` est-il encore nécessaire en React 19 ? Pourquoi un composant de design system doit-il transmettre sa `ref` ? »
+
+**Réponse courte :** non. Depuis React 19, `ref` est une **prop ordinaire** pour les composants fonctions : on la
+déclare dans les props et on la pose sur l'élément natif. `forwardRef` reste supporté mais sera déprécié.
+
+- **Pourquoi transmettre la `ref` :** l'appelant a parfois besoin de l'élément DOM réel : donner le focus (le
+  premier champ en erreur, le bouton « Favoris uniquement » dans Explorer), mesurer, faire défiler, ou brancher
+  React Hook Form (`register` pose une `ref` sur l'`<input>` : c'est le prérequis de FORM-1).
+- **Sur quel élément :** l'élément interactif (`<input>`, `<select>`, `<button>`), pas le conteneur `<div>` : c'est
+  lui qu'on veut focaliser.
+- **Autre nouveauté de React 19 :** une ref *callback* peut renvoyer une fonction de nettoyage, comme un effet.
+- **En entretien :** citer la migration (un codemod existe) et préciser que la règle concerne les composants
+  fonctions ; les composants classes gardent leur propre fonctionnement.
+
+---
+
+## 16. « Une story Storybook doit-elle montrer un état ou tester une interaction ? »
+
+**Réponse courte :** les deux, mais **pas dans la même story**. Une story porte le nom de l'état qu'elle montre ;
+si elle interagit, elle doit s'appeler comme l'interaction. Sinon la documentation ment.
+
+- **Le cas de Benefy :** la story « Non favori » cliquait sur le cœur dans sa fonction `play`. Elle s'affichait donc
+  en favori, avec l'anneau de focus du clic. Séparée en `NonFavori` (sans `play`) et `AjoutAuxFavoris` (avec
+  `play`), chaque story dit vrai.
+- **Une story d'état** sert de documentation, de référence pour les tests visuels (capture d'écran comparée) et
+  de cas pour l'audit d'accessibilité.
+- **Une story d'interaction** est un test de composant : la fonction `play` clique et vérifie (`expect`), exécutée
+  par l'addon Vitest dans un vrai navigateur.
+- **Ne pas dupliquer les tests RTL :** la page reste testée par Jest + RTL (vraies routes, MSW) ; la story teste
+  le composant isolé. On garde dans Storybook ce qui profite d'un vrai navigateur (focus, styles, accessibilité).
+
+---
+
+## 17. « Votre API renvoie un champ dont le type a changé. Comment le front s'en aperçoit-il, et où placez-vous la validation ? »
+
+**Réponse courte :** sans validation, il ne s'en aperçoit pas : `res.json() as T` est un mensonge au compilateur,
+et l'erreur apparaît plus loin (« NaN € », plantage dans un composant). Je valide **une seule fois, à la
+frontière réseau**, avec un schéma zod passé à `apiFetch` ; une réponse non conforme devient une `ApiError`
+`INVALID_RESPONSE`, affichée par le chemin d'erreur habituel.
+
+- **Où :** dans le client, pas dans chaque `queryFn` ni dans les composants : personne ne peut l'oublier, et le
+  reste du code reçoit des données sûres.
+- **Une seule source de vérité :** les types de `src/api/types.ts` sont déduits des schémas (`z.infer`). Le contrat
+  ne peut plus diverger entre le type et la validation.
+- **Réutilisation :** les mêmes schémas valident la sauvegarde du faux backend lue dans le `sessionStorage`, une
+  autre source non fiable.
+- **Coût :** quelques millisecondes pour des milliers d'objets, négligeable devant le réseau. Pour des listes
+  énormes, on peut valider un échantillon, ou seulement en dev.
+- **Ce qu'on ne valide pas :** le corps de nos propres requêtes (TypeScript suffit, c'est nous qui l'écrivons).
+- **Pour aller plus loin :** générer les schémas depuis un contrat OpenAPI, ou partager les schémas avec le
+  backend dans un monorepo.
+
+---
+
+## 18. « Peut-on mettre une clé d'API dans une variable `VITE_*` ? Pourquoi le `.env` est-il commité ? »
+
+**Réponse courte :** non. Toute variable `VITE_*` est **remplacée par sa valeur dans le JavaScript au build** :
+n'importe qui peut la lire dans les DevTools. Un secret reste côté serveur, et le front appelle une route
+backend qui l'utilise (c'est le plan du ticket AI-2 pour un LLM).
+
+- **`.env` commité :** il ne contient que des valeurs par défaut publiques (`VITE_API_URL=/api`,
+  `VITE_USE_MOCKS=true`), nécessaires pour que le dev, la CI, les E2E et Docker fonctionnent sans étape manuelle.
+- **`.env.local`**, ignoré par git, surcharge ces valeurs sur un poste. Vite charge aussi
+  `.env.[mode]` (`.env.production`), du plus général au plus précis.
+- **Validation au démarrage :** `parseEnv` refuse `VITE_USE_MOCKS=oui` ou une URL sans protocole, avec le nom de la
+  variable. Une erreur de configuration se voit tout de suite, pas en production.
+- **Limite :** les valeurs sont figées au build. Pour changer l'URL d'une image Docker déjà construite, il faut
+  une configuration servie au runtime (`config.json`), cf. ARCHITECTURE.md § 8.
+
+---
+
+## 19. « Comment testez-vous avec Jest un module qui lit `import.meta.env` ? »
+
+**Réponse courte :** je ne le fais pas lire `import.meta.env`. Jest (ici via SWC) exécute le code en CommonJS,
+où `import.meta` n'existe pas. Un seul fichier lit la configuration (`main.tsx`, jamais importé par les tests)
+et l'**injecte** : `parseEnv(import.meta.env)` puis `configureApi({ baseUrl })`.
+
+- **Bénéfice principal :** c'est de l'injection de dépendances. `parseEnv` reçoit un objet et se teste avec de
+  simples objets ; le client se configure dans le test pour vérifier qu'une URL absolue est bien utilisée.
+- **Les alternatives :** un plugin Babel ou SWC qui remplace `import.meta.env`, ou un `moduleNameMapper` Jest
+  vers un faux module de configuration. Elles marchent, mais ajoutent de la configuration pour contourner
+  l'outil, et cachent la dépendance.
+- **Vitest** comprend `import.meta.env` nativement : c'est un argument pour migrer de Jest vers Vitest dans un
+  projet Vite.
+
+---
+
+## 20. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -344,7 +453,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 15. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 21. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
