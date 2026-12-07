@@ -1,0 +1,30 @@
+@use '@/styles/tokens' as *;
+
+// Styles communs à TextField et Select : label au-dessus, aide et erreur en dessous.
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+.label {
+  font-size: 0.875rem;
+  font-weight: $font-weight-bold;
+}
+.hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: $color-text-muted;
+}
+.error {
+  margin: 0;
+  font-size: 0.875rem;
+  color: $color-danger;
+}
+.control {
+  @include input-base;
+  width: 100%;
+
+  &[aria-invalid='true'] {
+    border-color: $color-danger;
+  }
+}

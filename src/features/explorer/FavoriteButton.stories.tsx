@@ -16,7 +16,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const NonFavori: Story = {
+export const NonFavori: Story = {};
+
+// story d'interaction : elle finit sur l'état favori, d'où une story séparée de NonFavori
+export const AjoutAuxFavoris: Story = {
   play: async ({ canvas, userEvent }) => {
     const heart = canvas.getByRole('button', { name: 'Ajouter Le Petit Bistrot aux favoris' });
     await expect(heart).toHaveAttribute('aria-pressed', 'false');

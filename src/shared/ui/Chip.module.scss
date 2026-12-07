@@ -1,0 +1,27 @@
+@use '@/styles/tokens' as *;
+
+.chip {
+  flex: none;
+  padding: $space-2 $space-4;
+  min-height: 44px; // cible tactile accessible
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-pill;
+  background: $color-surface;
+  color: $color-text;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: $font-weight-bold;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    border-color: $color-primary-700;
+  }
+  &[aria-pressed='true'] {
+    background: $color-primary-700;
+    border-color: $color-primary-700;
+    color: $color-text-on-accent;
+  }
+}

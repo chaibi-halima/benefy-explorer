@@ -1,0 +1,26 @@
+@use '@/styles/tokens' as *;
+
+.wrapper {
+  position: relative;
+}
+// Préfixés par .wrapper : plus spécifiques que .control (Field.module.scss), quel que soit
+// l'ordre de chargement des feuilles de style.
+// Grand champ mis en avant (recherche d'Explorer)
+.wrapper .lg {
+  min-height: 52px;
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  font-size: 1rem;
+  box-shadow: $shadow-sm;
+}
+.wrapper .withSuffix {
+  padding-right: $space-8;
+}
+.suffix {
+  position: absolute;
+  top: 50%;
+  right: $space-3;
+  transform: translateY(-50%);
+  color: $color-text-muted;
+  pointer-events: none; // un clic sur « € » doit atteindre le champ
+}

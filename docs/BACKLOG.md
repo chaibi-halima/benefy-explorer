@@ -62,9 +62,10 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 ### UI-1 🟢 Design system minimal
 **AO :** composants modulaires, Sass
 
-- [ ] Extraire `Select`, `TextField`, `Chip` dans `shared/ui` (aujourd'hui dupliqués)
-- [ ] Chaque composant : props typées, `forwardRef` si besoin, styles via tokens Sass
-- [ ] Bonus : Storybook avec un story par état (défaut, erreur, désactivé)
+- [x] Extraire `Select`, `TextField`, `Chip` dans `shared/ui` (aujourd'hui dupliqués)
+- [x] Chaque composant : props typées, `forwardRef` si besoin, styles via tokens Sass
+      (React 19 : `ref` est une prop ordinaire, `forwardRef` n'est plus nécessaire)
+- [x] Bonus : Storybook avec un story par état (défaut, erreur, désactivé)
 
 ---
 
