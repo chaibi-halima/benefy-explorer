@@ -6,11 +6,22 @@ import { App } from './app/App';
 import '@fontsource/ubuntu/latin-400.css';
 import '@fontsource/ubuntu/latin-700.css';
 import './styles/global.scss';
+import { configureApi } from '@/api/client';
+import { parseEnv } from '@/app/env';
+
+// Seul endroit qui lit import.meta.env : une configuration invalide arrête l'app ici, avec un message clair
+const env = parseEnv(import.meta.env);
+configureApi({ baseUrl: env.apiUrl });
 
 async function enableMocking() {
-  // Pas de vrai backend : MSW intercepte les appels /api dans le navigateur.
-  // Le jour où un backend existe, conditionner ceci à import.meta.env.VITE_USE_MOCKS.
-  const { worker } = await import('./mocks/browser');
+  if (!env.useMocks) return;
+  // Imports dynamiques : sans mocks, le code de MSW et les fausses données ne sont jamais téléchargés
+  const [{ worker }, { persistMockData }] = await Promise.all([
+    import('@/mocks/browser'),
+    import('@/mocks/persistence'),
+  ]);
+  // En dev seulement : un transfert survit au rechargement. Le build (E2E, Docker) reste déterministe.
+  if (import.meta.env.DEV) persistMockData(sessionStorage);
   await worker.start({ onUnhandledRequest: 'bypass', quiet: true });
 }
 

@@ -35,6 +35,19 @@ describe('Page Accueil (portefeuille)', () => {
     expect(await screen.findByRole('article', { name: 'Repas' })).toBeInTheDocument();
   });
 
+  it('affiche une erreur quand la réponse ne respecte pas le contrat de l’API', async () => {
+    // solde en texte au lieu d'un nombre : sans validation, l'écran afficherait « NaN € »
+    server.use(
+      http.get('/api/wallets', () =>
+        HttpResponse.json([{ benefit: 'meal', label: 'Repas', balance: '142,50', dailyLimit: 25, expiresAt: null }]),
+      ),
+    );
+    renderApp('/');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger vos soldes.');
+    expect(screen.queryByRole('article', { name: 'Repas' })).not.toBeInTheDocument();
+  });
+
   it('déconnecte automatiquement sur une 401', async () => {
     server.use(http.get('/api/wallets', () => HttpResponse.json({ code: 'UNAUTHORIZED', message: '' }, { status: 401 })));
     renderApp('/');

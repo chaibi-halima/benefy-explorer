@@ -32,6 +32,9 @@ Chaque feature expose une *factory* de clés (`transactionKeys.list(filters)`) e
 `apiFetch` centralise : base URL, token, sérialisation JSON, `AbortSignal` (annulation quand un composant
 se démonte ou qu'une requête est remplacée), et conversion des erreurs HTTP en `ApiError` typée.
 Les 401 sont traitées **une seule fois**, dans `QueryCache.onError`.
+Chaque réponse est **validée par un schéma zod** (`apiFetch(path, { schema })`) : les types de
+`src/api/types.ts` sont déduits des schémas (`z.infer`), une seule source de vérité pour le contrat, et une
+réponse non conforme devient une `ApiError` `INVALID_RESPONSE` au lieu d'un « NaN € » plus loin.
 - *Question* : « Où gérez-vous le refresh token ? Que se passe-t-il si 5 requêtes reçoivent une 401 en même temps ? »
 
 ## 5. Tests
@@ -59,6 +62,14 @@ prefetch au survol, images responsives, et la mesure avant toute optimisation (P
 - **CI** : lint → typecheck → tests + couverture → build → e2e (rapport uploadé en cas d'échec) → build Docker.
 - *Question* : « Comment injecter une config différente par environnement dans une image front déjà buildée ? »
   (indice : `VITE_*` est figé au build ; solution classique : un `config.json` servi au runtime)
+- **Variables d'environnement** : `VITE_API_URL` (chemin ou URL http(s)) et `VITE_USE_MOCKS` (MSW démarré
+  seulement si `true`), dans un `.env` commité sans secret, surchargeable par un `.env.local` non commité.
+  Elles sont validées par zod au démarrage (`src/app/env.ts`) : une valeur invalide arrête l'app avec le nom
+  de la variable. Seul `main.tsx` lit `import.meta.env`, puis injecte l'URL dans le client (`configureApi`) :
+  le client reste testable sous Jest, qui ne connaît pas `import.meta`.
+- **Faux backend persistant en dev** : les données modifiées (soldes, opérations) sont sauvegardées dans le
+  `sessionStorage` (`src/mocks/persistence.ts`) ; un transfert survit au rechargement. Les tests Jest et
+  les E2E (build de prod) n'activent pas cette sauvegarde et repartent toujours des données initiales.
 
 ## 9. Thème visuel et design tokens
 Toutes les valeurs visuelles (couleurs, rayons, ombres, police, graisses) sont dans `src/styles/_tokens.scss`.

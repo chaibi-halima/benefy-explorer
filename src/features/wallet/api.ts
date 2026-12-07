@@ -1,6 +1,6 @@
 import { queryOptions, useMutation } from '@tanstack/react-query';
 import { apiFetch } from '@/api/client';
-import type { TransferRequest, Wallet } from '@/api/types';
+import { type TransferRequest, walletSchema } from '@/api/types';
 // Exception assumée à « une feature n'importe pas une autre » : un transfert crée des opérations,
 // le portefeuille doit donc pouvoir invalider leur cache. Les clés sont l'API publique de la feature.
 import { transactionKeys } from '@/features/transactions/api';
@@ -14,12 +14,12 @@ export const walletKeys = {
 export const walletsQuery = () =>
   queryOptions({
     queryKey: walletKeys.all,
-    queryFn: ({ signal }) => apiFetch<Wallet[]>('/wallets', { signal }),
+    queryFn: ({ signal }) => apiFetch('/wallets', { signal, schema: walletSchema.array() }),
     staleTime: 30_000,
   });
 
 export const postTransfer = (body: TransferRequest) =>
-  apiFetch<Wallet[]>('/wallets/transfer', { method: 'POST', body });
+  apiFetch('/wallets/transfer', { method: 'POST', body, schema: walletSchema.array() });
 
 /**
  * Transfert avec mise à jour optimiste : les soldes changent à l'écran avant la réponse du serveur,

@@ -1,4 +1,14 @@
-import type { BenefitType, Merchant, MerchantCategory, Transaction, User, Wallet } from '@/api/types';
+import { z } from 'zod';
+import {
+  type BenefitType,
+  type Merchant,
+  type MerchantCategory,
+  type Transaction,
+  transactionSchema,
+  type User,
+  type Wallet,
+  walletSchema,
+} from '@/api/types';
 
 /** Générateur pseudo-aléatoire déterministe : mêmes données à chaque lancement (tests stables). */
 function seeded(seed: number) {
@@ -85,4 +95,42 @@ const initialTransactions = transactions.map((t) => ({ ...t }));
 export function resetMockData() {
   wallets.splice(0, wallets.length, ...initialWallets.map((w) => ({ ...w })));
   transactions.splice(0, transactions.length, ...initialTransactions.map((t) => ({ ...t })));
+}
+
+/** Données modifiables du faux backend (les commerçants ne changent jamais). */
+const mockDataSchema = z.object({
+  wallets: z.array(walletSchema),
+  transactions: z.array(transactionSchema),
+});
+export type MockData = z.infer<typeof mockDataSchema>;
+
+/** Copie profonde des données modifiables, sérialisable en JSON. */
+export function snapshotMockData(): MockData {
+  return structuredClone({ wallets, transactions });
+}
+
+/**
+ * Remplace les données par une sauvegarde. Elle vient du `sessionStorage`, donc d'une source
+ * non fiable (ancienne version, édition à la main) : on la valide avec les schémas de l'API.
+ * Renvoie false, sans rien modifier, si elle est invalide.
+ */
+export function restoreMockData(saved: unknown): boolean {
+  const result = mockDataSchema.safeParse(saved);
+  if (!result.success) return false;
+  wallets.splice(0, wallets.length, ...result.data.wallets);
+  transactions.splice(0, transactions.length, ...result.data.transactions);
+  return true;
+}
+
+const listeners = new Set<() => void>();
+/** Abonnement aux modifications (transferts). Renvoie la fonction de désabonnement. */
+export function onMockDataChange(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+/** Appelé par les handlers après chaque écriture. */
+export function notifyMockDataChange() {
+  listeners.forEach((listener) => listener());
 }

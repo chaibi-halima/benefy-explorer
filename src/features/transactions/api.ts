@@ -1,6 +1,8 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { apiFetch } from '@/api/client';
-import type { BenefitType, Paginated, Transaction, TransactionKind } from '@/api/types';
+import { type BenefitType, paginatedSchema, transactionSchema, type TransactionKind } from '@/api/types';
+
+const transactionPageSchema = paginatedSchema(transactionSchema);
 
 export interface TransactionFilters {
   benefit?: BenefitType;
@@ -20,7 +22,7 @@ export const transactionsQuery = (filters: TransactionFilters) =>
   queryOptions({
     queryKey: transactionKeys.list(filters),
     queryFn: ({ signal }) =>
-      apiFetch<Paginated<Transaction>>('/transactions', { query: { ...filters }, signal }),
+      apiFetch('/transactions', { query: { ...filters }, signal, schema: transactionPageSchema }),
     // garde la page précédente affichée pendant le chargement de la suivante (pas de "flash")
     placeholderData: keepPreviousData,
   });
@@ -36,9 +38,10 @@ export const transactionsInfiniteQuery = (filters: TransactionListFilters, pageS
   infiniteQueryOptions({
     queryKey: transactionKeys.infinite(filters, pageSize),
     queryFn: ({ pageParam, signal }) =>
-      apiFetch<Paginated<Transaction>>('/transactions', {
+      apiFetch('/transactions', {
         query: { ...filters, page: pageParam, pageSize },
         signal,
+        schema: transactionPageSchema,
       }),
     initialPageParam: 1,
     // undefined = plus de page : hasNextPage passe à false

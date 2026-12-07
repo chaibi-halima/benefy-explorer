@@ -8,6 +8,7 @@ import {
   DEMO_PASSWORD,
   demoUser,
   merchants,
+  notifyMockDataChange,
   transactions,
   wallets,
 } from "./data";
@@ -113,6 +114,7 @@ export const handlers = [
         date,
       },
     );
+    notifyMockDataChange();
     return HttpResponse.json(wallets);
   }),
 

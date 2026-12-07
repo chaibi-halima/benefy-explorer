@@ -84,9 +84,9 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 - [ ] Toast global sur les erreurs de mutation (`MutationCache.onError`)
 
 ### ARCH-3 🟡 Variables d'environnement et vrai backend
-- [ ] `VITE_API_URL` et `VITE_USE_MOCKS` ; MSW activé seulement si `VITE_USE_MOCKS=true`
-- [ ] Valider les réponses API avec **zod** (le contrat n'est plus « supposé »)
-- [ ] Faux backend : sauvegarder ses données (soldes, opérations) dans le `sessionStorage` en dev, pour
+- [x] `VITE_API_URL` et `VITE_USE_MOCKS` ; MSW activé seulement si `VITE_USE_MOCKS=true`
+- [x] Valider les réponses API avec **zod** (le contrat n'est plus « supposé »)
+- [x] Faux backend : sauvegarder ses données (soldes, opérations) dans le `sessionStorage` en dev, pour
       qu'un transfert survive au rechargement de la page ; les tests repartent de zéro (`resetMockData`)
 
 ### FORM-1 🟡 Formulaires avec React Hook Form + Zod
