@@ -139,6 +139,8 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 - [ ] Ajouter `@axe-core/playwright` dans les tests E2E
 - [ ] Parcours complet au clavier et au lecteur d'écran (NVDA ou VoiceOver)
 - [ ] Annoncer les changements de page (titre du document + focus)
+- [ ] Corriger le contraste du texte de `BenefitBadge` (Repas 3,58, Cadeaux 4,34, Mobilité 3,71 ;
+      4,5 exigé) : signalé par l'addon a11y de Storybook pendant UI-1
 
 ### OPS-1 🟢 Docker et CI
 **AO :** Git, Docker, CI/CD
