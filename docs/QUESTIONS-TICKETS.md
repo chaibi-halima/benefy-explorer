@@ -99,3 +99,6 @@ la validation ? »**
 
 **21. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*
+
+**22. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
+*Pistes : React DevTools (Components, Profiler, « Highlight updates »), React Query Devtools, dev ou prod.*

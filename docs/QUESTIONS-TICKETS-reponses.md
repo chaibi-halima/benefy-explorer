@@ -464,3 +464,25 @@ se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confian
   serveur de dev, donc ton code source. Vérifier l'en-tête `Host` déjoue l'attaque.
 - **`allowedHosts: true`** désactive complètement cette protection. Une liste précise suffit.
 - Ce réglage ne concerne que le serveur de **développement** : en production, l'application est servie par nginx.
+
+---
+
+## 22. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
+
+**Réponse courte :** avec deux outils de dev. **React DevTools** (extension du navigateur) pour l'arbre des
+composants et les rendus, et les **React Query Devtools** pour le cache des données serveur. Je mesure avant
+d'optimiser : pas de `memo` sans un enregistrement du Profiler qui montre un problème.
+
+- **Onglet Components :** props, état et hooks de chaque composant, modifiables à la main. L'option « Highlight
+  updates when components render » fait clignoter chaque composant qui se re-rend.
+- **Onglet Profiler :** enregistre une interaction et montre chaque rendu, sa durée, et avec l'option « Record why
+  each component rendered », sa cause (props, état, hook, parent). C'est l'outil des tickets FORM-1 (comparer les
+  re-rendus de `useState` et de React Hook Form) et PERF-2 (prouver l'effet de `memo`).
+- **React Query Devtools :** chaque query key, son état (*fresh*, *stale*, *fetching*, *inactive*), ses données,
+  et des boutons pour invalider ou relancer. Idéal pour vérifier qu'une mutation invalide les bonnes clés.
+  Dans Benefy, `<ReactQueryDevtools />` est dans `App.tsx` : le paquet ne l'inclut qu'en développement.
+- **Limites :** en dev, `StrictMode` rend deux fois chaque composant, donc les durées sont gonflées ; on compare
+  des versions entre elles. En production, les noms sont minifiés et le Profiler est désactivé, sauf avec un
+  build de profiling.
+- **État client :** Zustand et Redux Toolkit se suivent avec l'extension Redux DevTools (middleware `devtools`
+  pour Zustand, intégré à `configureStore` pour RTK, cf. ARCH-1).
