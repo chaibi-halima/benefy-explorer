@@ -291,7 +291,8 @@ replacer sur les champs, beaucoup de champs ou des listes dynamiques, je passe �
 - **Champs non contrôlés** (`register`) : la saisie ne re-rend pas tout le formulaire. Sur 3 champs, le gain est
   négligeable ; sur un formulaire de 40 champs, il se mesure.
 - **Focus sur le premier champ en erreur** à la soumission (`shouldFocusError`, activé par défaut). C'est la bonne
-  pratique d'accessibilité qu'on oublie le plus souvent à la main, et elle manque dans le `TransferForm` actuel.
+  pratique d'accessibilité qu'on oublie le plus souvent à la main : elle manquait dans le `TransferForm` de WAL-1
+  et FORM-1 l'a ajoutée.
 - **Le moment de la validation** se configure : `onSubmit`, `onBlur`, `onTouched` (à la sortie du champ la
   première fois, puis à chaque frappe), `onChange`.
 - **Les états du formulaire** : `isDirty` (prévenir avant de quitter une page modifiée), `touchedFields`,
@@ -307,7 +308,7 @@ replacer sur les champs, beaucoup de champs ou des listes dynamiques, je passe �
 - **Un schéma réutilisable** : formulaire, validation des réponses de l'API (ticket ARCH-3), et backend si le code
   est partagé dans un monorepo.
 - Les règles qui dépendent de données (le solde) passent par une fonction qui construit le schéma :
-  `transferSchema(wallets)`.
+  `createTransferSchema(wallets)`.
 
 **Ce que ça coûte :**
 - Deux dépendances, et une abstraction à apprendre : `register` pour les champs natifs, `Controller` pour les
@@ -436,7 +437,70 @@ et l'**injecte** : `parseEnv(import.meta.env)` puis `configureApi({ baseUrl })`.
 
 ---
 
-## 20. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 20. « Champ contrôlé ou non contrôlé : pourquoi React Hook Form re-rend-il moins, et quand faut-il quand même un composant contrôlé ? »
+
+**Réponse courte :** avec `register`, le champ est **non contrôlé** : sa valeur vit dans le DOM, et React Hook
+Form la lit par la `ref`. Taper ne change aucun état React, donc rien ne se re-rend. Le formulaire ne se re-rend
+que lorsqu'une valeur **lue** de `formState` change (ici les erreurs). Un composant dont l'API est
+`value` + `onChange` (un `Select` typé, un sélecteur de date) reste contrôlé, via `Controller` ou `useController`.
+
+- **Mesuré dans Benefy** (`<Profiler onRender>`, même scénario) : saisir « 200 » = 3 rendus avec `useState`,
+  0 avec RHF ; corriger un montant = 6 contre 4 (seules les frappes qui changent l'erreur rendent) ; soumission
+  valide = 4 contre 2. Détails dans `docs/adr/002-formulaires.md`.
+- **Abonnement par proxy :** `formState` est un proxy ; RHF ne re-rend que pour les propriétés lues
+  (`errors`, `isDirty`…). Lire `formState` entier « au cas où » annule le gain.
+- **Contrôlé quand il le faut :** `Select` expose `onValueChange(value: T)` typé, pas un `onChange` d'événement.
+  Plutôt que de dégrader son API pour `register`, `useController` fait le lien.
+- **Relativiser :** sur 3 champs, l'écart est invisible. L'argument performance vaut pour les longs formulaires,
+  et il se mesure avant d'être avancé.
+
+**Lien avec Benefy :** `TransferForm.tsx` : `register('amount')` pour le montant, `useController` pour
+« Depuis » et « Vers ».
+
+---
+
+## 21. « Le serveur refuse la saisie (422). Comment affichez-vous l'erreur, et où va le focus ? »
+
+**Réponse courte :** sur le champ concerné, comme une erreur de validation : `setError('amount', { type: 'server',
+message }, { shouldFocus: true })`. Le message est lié au champ (`aria-describedby`, `aria-invalid`,
+`role="alert"`) et le focus y est placé, pour que l'utilisateur au clavier ou au lecteur d'écran sache quoi corriger.
+
+- **Le bon champ :** le refus « solde insuffisant » porte sur le montant. Une erreur qui ne concerne aucun champ
+  (réseau, trop de tentatives) va dans `root.server`, affichée en tête du formulaire, ou dans un toast global
+  (ARCH-2).
+- **`type: 'server'`** distingue l'erreur du serveur de celles du schéma, si on veut l'afficher autrement.
+- **Effacement :** l'erreur disparaît dès que le champ est revalidé et correct (à la frappe suivante), sans code
+  `clearError` à la main comme dans la version WAL-1.
+- **Le serveur fait foi :** le solde a pu changer depuis un autre onglet ; la validation côté client n'est qu'un
+  retour rapide (question 12).
+
+**Lien avec Benefy :** `onError` du `mutate` dans `TransferForm.tsx`, testé par « place le focus sur le montant
+quand le serveur le refuse ».
+
+---
+
+## 22. « Vous migrez un formulaire vers une autre librairie. Comment savez-vous que rien n'est cassé ? »
+
+**Réponse courte :** par des tests qui décrivent le **comportement** et pas l'implémentation, écrits avant la
+migration et **non modifiés** pendant. S'ils passent avant et après, le comportement est conservé.
+
+- **Requêtes par rôle :** les tests WAL-1 utilisent `getByLabelText('Montant')`, `aria-invalid`, la description
+  accessible, le nombre d'appels au serveur. Ils ne savent pas si l'état est un `useState` ou React Hook Form.
+  Un test qui lirait l'état interne ou mockerait `useForm` aurait dû être réécrit, et n'aurait rien prouvé.
+- **Tests d'abord pour le nouveau comportement :** focus sur le premier champ en erreur, validation à la sortie
+  du champ, revalidation quand la source change. Ils échouaient sur l'ancienne version, pour la bonne raison.
+- **Ils ont trouvé un vrai bug :** avec des `<Controller>`, le focus allait sur « Montant » au lieu de « Vers ».
+  RHF suit l'**ordre d'enregistrement** des champs, pas celui du DOM, et `register('amount')` s'exécutait avant
+  les `Controller`. Correction : `useController` en haut du composant, dans l'ordre de l'écran.
+- **Compléments :** stories Storybook avec fonction `play` (et contrôle a11y), vérification au navigateur en
+  390 px et 1280 px, mesure du bundle (+15,5 Ko gzip).
+
+**Lien avec Benefy :** `WalletPage.test.tsx` (4 tests WAL-1 inchangés + 4 nouveaux), `transfer.test.ts`
+(schéma), `docs/adr/002-formulaires.md`.
+
+---
+
+## 23. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -453,7 +517,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 21. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 24. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
@@ -467,7 +531,7 @@ se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confian
 
 ---
 
-## 22. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
+## 25. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
 
 **Réponse courte :** avec deux outils de dev. **React DevTools** (extension du navigateur) pour l'arbre des
 composants et les rendus, et les **React Query Devtools** pour le cache des données serveur. Je mesure avant

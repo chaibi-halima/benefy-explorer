@@ -1,14 +1,6 @@
-import type { BenefitType, TransferRequest, Wallet } from '@/api/types';
+import { z } from 'zod';
+import { benefitTypeSchema, type TransferRequest, type Wallet } from '@/api/types';
 import { formatEuro } from '@/shared/lib/format';
-
-export interface TransferForm {
-  from: BenefitType;
-  to: BenefitType;
-  /** Saisie brute : « 12,50 » ou « 12.5 » */
-  amount: string;
-}
-
-export type TransferErrors = Partial<Record<keyof TransferForm, string>>;
 
 const AMOUNT_PATTERN = /^\d+([.,]\d{1,2})?$/;
 
@@ -21,22 +13,40 @@ export function parseAmount(raw: string): number | undefined {
 }
 
 /**
- * Validation côté client : retour immédiat pour l'utilisateur. Le serveur revalide tout
- * (le solde a pu changer depuis un autre onglet) : c'est lui qui fait foi.
+ * Règles du formulaire de transfert. Une fonction et pas un schéma figé : la règle « solde suffisant »
+ * dépend des soldes reçus. Validation côté client = retour immédiat pour l'utilisateur ; le serveur
+ * revalide tout (le solde a pu changer depuis un autre onglet) : c'est lui qui fait foi.
+ *
+ * Entrée (`TransferInput`) : la saisie, montant en texte (« 12,50 »).
+ * Sortie (`TransferValues`) : prête à envoyer, montant en nombre.
  */
-export function validateTransfer(form: TransferForm, wallets: Wallet[]): TransferErrors {
-  const errors: TransferErrors = {};
-  if (form.from === form.to) errors.to = 'Choisissez un solde différent de la source.';
-
-  const amount = parseAmount(form.amount);
-  const source = wallets.find((w) => w.benefit === form.from);
-  if (amount === undefined) {
-    errors.amount = 'Saisissez un montant positif, par exemple 12,50.';
-  } else if (source && toCents(amount) > toCents(source.balance)) {
-    errors.amount = `Montant supérieur au solde disponible (${formatEuro(source.balance)}).`;
-  }
-  return errors;
+export function createTransferSchema(wallets: Wallet[]) {
+  return z
+    .object({ from: benefitTypeSchema, to: benefitTypeSchema, amount: z.string() })
+    .transform((form, ctx) => {
+      // Toutes les règles au même endroit : les erreurs des deux champs sont signalées ensemble.
+      if (form.from === form.to) {
+        ctx.addIssue({ code: 'custom', path: ['to'], message: 'Choisissez un solde différent de la source.' });
+      }
+      const amount = parseAmount(form.amount);
+      const source = wallets.find((w) => w.benefit === form.from);
+      if (amount === undefined) {
+        ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Saisissez un montant positif, par exemple 12,50.' });
+        return z.NEVER;
+      }
+      if (source && toCents(amount) > toCents(source.balance)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['amount'],
+          message: `Montant supérieur au solde disponible (${formatEuro(source.balance)}).`,
+        });
+      }
+      return { ...form, amount };
+    });
 }
+
+export type TransferInput = z.input<ReturnType<typeof createTransferSchema>>;
+export type TransferValues = z.output<ReturnType<typeof createTransferSchema>>;
 
 /** Soldes après le transfert : sert à la mise à jour optimiste du cache. Calcul en centimes. */
 export function applyTransfer(wallets: Wallet[], { from, to, amount }: TransferRequest): Wallet[] {

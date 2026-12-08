@@ -92,13 +92,25 @@ la validation ? »**
 **19. « Comment testez-vous avec Jest un module qui lit `import.meta.env` ? »**
 *Pistes : CommonJS, injection de la configuration, un seul point de lecture.*
 
+## FORM-1 : React Hook Form + Zod
+
+**20. « Champ contrôlé ou non contrôlé : pourquoi React Hook Form re-rend-il moins, et quand faut-il quand même
+un composant contrôlé ? »**
+*Pistes : `register` et la `ref`, abonnement à `formState`, `Controller` / `useController`, mesure au Profiler.*
+
+**21. « Le serveur refuse la saisie (422). Comment affichez-vous l'erreur, et où va le focus ? »**
+*Pistes : `setError` avec `type: 'server'`, `shouldFocus`, erreur de champ ou `root`, effacement à la correction.*
+
+**22. « Vous migrez un formulaire vers une autre librairie. Comment savez-vous que rien n'est cassé ? »**
+*Pistes : tests WAL-1 inchangés, requêtes par rôle, le bug d'ordre du focus trouvé par un test.*
+
 ## Outillage (questions posées pendant la session)
 
-**20. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**23. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**21. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**24. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*
 
-**22. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
+**25. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
 *Pistes : React DevTools (Components, Profiler, « Highlight updates »), React Query Devtools, dev ou prod.*

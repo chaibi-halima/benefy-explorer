@@ -94,12 +94,14 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 
 > Prérequis : UI-1 (`TextField` et `Select` qui transmettent leur `ref`) et ARCH-3 (zod installé).
 
-- [ ] Migrer `TransferForm` vers `useForm` + `zodResolver` : un schéma Zod pour les règles
+- [x] Migrer `TransferForm` vers `useForm` + `zodResolver` : un schéma Zod pour les règles
       (montant, soldes différents, solde suffisant) et le type du formulaire déduit du schéma (`z.infer`)
-- [ ] Afficher le 422 du serveur sur le champ Montant avec `setError`
-- [ ] Focus sur le premier champ en erreur à la soumission, validation au premier passage (`mode: 'onTouched'`)
-- [ ] Garder les tests existants de WAL-1 **sans les modifier** : ils décrivent le comportement, pas l'implémentation
-- [ ] Comparer les deux versions dans un court ADR (`docs/adr/002-formulaires.md`) : lignes de code,
+      (`createTransferSchema(wallets)` : `z.input` pour la saisie, `z.output` pour l'envoi)
+- [x] Afficher le 422 du serveur sur le champ Montant avec `setError`
+- [x] Focus sur le premier champ en erreur à la soumission, validation au premier passage (`mode: 'onTouched'`)
+      (les `Select` passent par `useController`, appelé avant `register` : RHF suit l'ordre d'enregistrement)
+- [x] Garder les tests existants de WAL-1 **sans les modifier** : ils décrivent le comportement, pas l'implémentation
+- [x] Comparer les deux versions dans un court ADR (`docs/adr/002-formulaires.md`) : lignes de code,
       re-rendus mesurés au Profiler, accessibilité, quand choisir l'une ou l'autre
 
 ### TEST-1 🟢 Couverture
