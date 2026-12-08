@@ -10,7 +10,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    // Chromium fourni par Playwright : version figée, résultats reproductibles (CI et `npm run e2e`)
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Google Chrome installé sur la machine : `npm run e2e:chrome` (absent de la CI)
+    { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
+  ],
   webServer: {
     command: 'npm run build && npm run preview',
     url: 'http://localhost:4173',

@@ -40,13 +40,15 @@ dans `.env.local` (ignoré par git). Voir [ARCHITECTURE.md § 8](docs/ARCHITECTU
 
 ### Tests E2E (Playwright)
 
-Le serveur de test (build + preview sur le port 4173) démarre tout seul.
+Le serveur de test (build + preview sur le port 4173) démarre tout seul. Sans `--project=chromium` (ou
+`--project=chrome`), les commandes `npx playwright test …` lancent les deux projets, donc chaque test deux fois.
 `npx playwright install chromium` la première fois.
 
 | Commande | Rôle |
 |---|---|
 | `npm run e2e` | Tous les tests, sans fenêtre (headless), dans le Chromium de Playwright |
-| `npx playwright test --ui` | Interface interactive : chronologie des actions, état de la page à chaque étape, mode *watch* |
+| `npm run e2e:chrome` | Les mêmes tests dans ton Google Chrome installé, fenêtre visible |
+| `npx playwright test --ui` | Interface interactive (projets `chromium` et `chrome` filtrables) : chronologie des actions, état de la page à chaque étape, mode *watch* |
 | `npx playwright test --headed` | Affiche le navigateur pendant les tests |
 | `npx playwright test --debug` | Pas à pas avec l'Inspector |
 | `npx playwright test -g "<nom du test>"` | Un seul test (à combiner avec `--headed` ou `--debug`) |

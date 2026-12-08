@@ -9,7 +9,7 @@ si je te demande seulement de m'aider ou de relire.
 - `npm run dev` : app sur http://localhost:5173 (compte `camille@demo.fr` / `demo1234`)
 - `npm test` / `npx jest <chemin>` / `npx jest -t "<nom du test>"`
 - `npm run typecheck`, `npm run lint`, `npm run build`
-- `npm run e2e` : Playwright (build + preview sur le port 4173)
+- `npm run e2e` : Playwright, projet `chromium` (build + preview sur le port 4173) ; `npm run e2e:chrome` : dans Google Chrome
 - `npx playwright test --ui` / `--headed` / `--debug` / `-g "<nom>"` ; `npx playwright show-report`
 - `npm run storybook` (port 6006) ; `npx storybook tools test run [--changed]` : tests des stories
 - Node.js 22.12+ requis (Storybook 11)
