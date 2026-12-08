@@ -10,6 +10,9 @@ si je te demande seulement de m'aider ou de relire.
 - `npm test` / `npx jest <chemin>` / `npx jest -t "<nom du test>"`
 - `npm run typecheck`, `npm run lint`, `npm run build`
 - `npm run e2e` : Playwright (build + preview sur le port 4173)
+- `npx playwright test --ui` / `--headed` / `--debug` / `-g "<nom>"` ; `npx playwright show-report`
+- `npm run storybook` (port 6006) ; `npx storybook tools test run [--changed]` : tests des stories
+- Node.js 22.12+ requis (Storybook 11)
 
 ## Stack
 React 19, TypeScript strict, Vite, Sass (modules + tokens), React Router 7, React Query 5, Zustand 5,

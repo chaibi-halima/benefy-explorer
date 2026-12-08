@@ -16,15 +16,51 @@ npm run dev          # http://localhost:5173
 Aucun backend n'est nécessaire : l'API REST est simulée par **MSW** (Mock Service Worker), qui intercepte
 les `fetch` dans le navigateur **et** dans les tests. Le même contrat sert donc partout (`src/api/types.ts`).
 
+Node.js **22.12 ou plus** est requis (Storybook 11).
+
+### Développement
+
 | Commande | Rôle |
 |---|---|
-| `npm run dev` | Serveur de dev Vite |
-| `npm test` / `npm run test:watch` | Tests unitaires et d'intégration (Jest + React Testing Library) |
-| `npm run test:coverage` | Couverture |
-| `npm run e2e` | Tests end-to-end Playwright (`npx playwright install chromium` la 1re fois) |
+| `npm run dev` | Serveur de dev Vite, avec les React Query Devtools (logo flottant en bas à droite) |
+| `npm run build` / `npm run preview` | Build de production / le servir en local sur le port 4173 |
 | `npm run lint` / `npm run typecheck` | ESLint (avec règles a11y) / TypeScript strict |
-| `npm run build` | Build de production |
 | `docker build -t benefy . && docker run -p 8080:80 benefy` | Image nginx de production |
+
+Configuration : `.env` (commité, sans secret) définit `VITE_API_URL` et `VITE_USE_MOCKS` ; surcharges locales
+dans `.env.local` (ignoré par git). Voir [ARCHITECTURE.md § 8](docs/ARCHITECTURE.md#8-industrialisation).
+
+### Tests Jest (unitaires et intégration)
+
+| Commande | Rôle |
+|---|---|
+| `npm test` / `npm run test:watch` | Tous les tests (Jest + React Testing Library) / relance à chaque modification |
+| `npx jest <chemin>` / `npx jest -t "<nom du test>"` | Un fichier / un test précis |
+| `npm run test:coverage` | Couverture |
+
+### Tests E2E (Playwright)
+
+Le serveur de test (build + preview sur le port 4173) démarre tout seul.
+`npx playwright install chromium` la première fois.
+
+| Commande | Rôle |
+|---|---|
+| `npm run e2e` | Tous les tests, sans fenêtre (headless), dans le Chromium de Playwright |
+| `npx playwright test --ui` | Interface interactive : chronologie des actions, état de la page à chaque étape, mode *watch* |
+| `npx playwright test --headed` | Affiche le navigateur pendant les tests |
+| `npx playwright test --debug` | Pas à pas avec l'Inspector |
+| `npx playwright test -g "<nom du test>"` | Un seul test (à combiner avec `--headed` ou `--debug`) |
+| `npx playwright show-report` | Rapport du dernier lancement, avec traces et captures des échecs |
+| `npx playwright codegen localhost:5173` | Génère le code d'un test pendant que tu cliques (avec `npm run dev` lancé) |
+
+### Storybook
+
+| Commande | Rôle |
+|---|---|
+| `npm run storybook` | Storybook sur http://localhost:6006 |
+| `npm run build-storybook` | Version statique (`storybook-static/`) |
+| `npx storybook tools test run` | Tests de toutes les stories (fonctions `play` + audit d'accessibilité) |
+| `npx storybook tools test run --changed` | Seulement les stories touchées par les modifications en cours |
 
 ## Ce qui est déjà fait (code de référence)
 
@@ -36,7 +72,8 @@ les `fetch` dans le navigateur **et** dans les tests. Le même contrat sert donc
 - **Explorer** : recherche avec debounce, chips de catégorie (`aria-pressed`), filtre par avantage, tri
 - **Thème** : design tokens Sass (bleu nuit pour les actions, rouge de marque en accent), police Ubuntu
   auto-hébergée (voir [ARCHITECTURE.md § 9](docs/ARCHITECTURE.md#9-thème-visuel-et-design-tokens))
-- **Qualité** : 17 tests Jest/RTL (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
+- **Qualité** : 72 tests Jest/RTL (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
+  38 stories Storybook testées (interactions et accessibilité),
   ESLint + jsx-a11y, CI GitHub Actions (lint → types → tests → build → e2e → docker)
 
 ## Ce qu'il te reste à faire
