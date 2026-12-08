@@ -1,87 +1,96 @@
-import { type FormEvent, useId, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useId, useMemo, useState } from 'react';
+import { useController, useForm } from 'react-hook-form';
 import { ApiError } from '@/api/client';
-import type { BenefitType, Wallet } from '@/api/types';
+import type { Wallet } from '@/api/types';
 import { formatEuro } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/Button';
 import { Select } from '@/shared/ui/Select';
 import { TextField } from '@/shared/ui/TextField';
 import { useTransfer } from './api';
-import { parseAmount, type TransferErrors, validateTransfer } from './transfer';
+import { createTransferSchema, type TransferInput, type TransferValues } from './transfer';
 import styles from './TransferForm.module.scss';
 
 export function TransferForm({ wallets }: { wallets: Wallet[] }) {
-  const [from, setFrom] = useState<BenefitType>(wallets[0]?.benefit ?? 'meal');
-  const [to, setTo] = useState<BenefitType>(wallets[1]?.benefit ?? 'gift');
-  const [amount, setAmount] = useState('');
-  const [errors, setErrors] = useState<TransferErrors>({});
   const [success, setSuccess] = useState('');
   const transfer = useTransfer();
   const id = useId();
   const walletOptions = wallets.map((w) => ({ value: w.benefit, label: w.label }));
+  const schema = useMemo(() => createTransferSchema(wallets), [wallets]);
 
-  // Le refus du serveur (solde insuffisant…) concerne le montant : on l'affiche sous ce champ.
-  const serverError = transfer.isError
-    ? transfer.error instanceof ApiError
-      ? transfer.error.message
-      : 'Le transfert a échoué. Réessayez.'
-    : undefined;
-  const amountError = errors.amount ?? serverError;
+  // Entrée (montant en texte) ≠ sortie (montant en nombre) : les 3 génériques sont nécessaires.
+  const {
+    control,
+    register,
+    handleSubmit,
+    setError,
+    resetField,
+    formState: { errors },
+  } = useForm<TransferInput, unknown, TransferValues>({
+    resolver: zodResolver(schema),
+    // valide un champ quand on le quitte, puis à chaque frappe : pas d'erreur pendant la première saisie
+    mode: 'onTouched',
+    defaultValues: { from: wallets[0]?.benefit ?? 'meal', to: wallets[1]?.benefit ?? 'gift', amount: '' },
+  });
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  // Select est contrôlé (value + onValueChange typé) : useController fait le lien avec le formulaire.
+  // Appelés ici, avant `register('amount')` : RHF place le focus sur le premier champ en erreur dans
+  // l'ordre d'enregistrement, qui doit suivre l'ordre de l'écran (un <Controller> s'enregistrerait après).
+  const { field: fromField } = useController({
+    control,
+    name: 'from',
+    // changer de source change le solde disponible : « Vers » et « Montant » sont revalidés
+    rules: { deps: ['to', 'amount'] },
+  });
+  const { field: toField } = useController({ control, name: 'to' });
+
+  // handleSubmit ne l'appelle que si le schéma est respecté ; sinon il place le focus sur le 1er champ en erreur.
+  const onValid = (values: TransferValues) => {
     // pas de double envoi ; on ne désactive pas le bouton, qui perdrait alors le focus clavier
     if (transfer.isPending) return;
     setSuccess('');
-    const nextErrors = validateTransfer({ from, to, amount }, wallets);
-    setErrors(nextErrors);
-    const value = parseAmount(amount);
-    if (Object.keys(nextErrors).length > 0 || value === undefined) return;
-
-    transfer.mutate(
-      { from, to, amount: value },
-      {
-        onSuccess: () => {
-          setSuccess(`Transfert de ${formatEuro(value)} effectué.`);
-          setAmount('');
-        },
+    transfer.mutate(values, {
+      onSuccess: () => {
+        setSuccess(`Transfert de ${formatEuro(values.amount)} effectué.`);
+        resetField('amount');
       },
-    );
-  };
-
-  // Corriger un champ efface son erreur (et le refus du serveur, qui portait sur la saisie précédente).
-  const clearError = (field: keyof TransferErrors) => {
-    setErrors((current) => {
-      const next = { ...current };
-      delete next[field];
-      return next;
+      // Le refus du serveur (solde insuffisant…) concerne le montant : il devient une erreur de ce champ,
+      // effacée comme les autres dès que la saisie est corrigée.
+      onError: (error) => {
+        const message = error instanceof ApiError ? error.message : 'Le transfert a échoué. Réessayez.';
+        setError('amount', { type: 'server', message }, { shouldFocus: true });
+      },
     });
-    if (transfer.isError) transfer.reset();
   };
 
   return (
-    <form className={styles.form} onSubmit={onSubmit} noValidate aria-labelledby={`${id}-title`}>
+    <form
+      className={styles.form}
+      onSubmit={(e) => void handleSubmit(onValid)(e)}
+      noValidate
+      aria-labelledby={`${id}-title`}
+    >
       <h2 id={`${id}-title`}>Transférer entre mes soldes</h2>
 
       <div className={styles.fields}>
         <Select
           label="Depuis"
-          value={from}
+          name={fromField.name}
+          value={fromField.value}
           options={walletOptions}
-          onValueChange={(value) => {
-            setFrom(value);
-            clearError('to');
-            clearError('amount');
-          }}
+          onValueChange={fromField.onChange}
+          onBlur={fromField.onBlur}
+          ref={fromField.ref}
         />
         <Select
           label="Vers"
-          value={to}
+          name={toField.name}
+          value={toField.value}
           options={walletOptions}
-          error={errors.to}
-          onValueChange={(value) => {
-            setTo(value);
-            clearError('to');
-          }}
+          error={errors.to?.message}
+          onValueChange={toField.onChange}
+          onBlur={toField.onBlur}
+          ref={toField.ref}
         />
         {/* texte + inputMode : accepte la virgule française, clavier numérique sur mobile */}
         <TextField
@@ -90,12 +99,8 @@ export function TransferForm({ wallets }: { wallets: Wallet[] }) {
           inputMode="decimal"
           autoComplete="off"
           suffix="€"
-          value={amount}
-          error={amountError}
-          onChange={(e) => {
-            setAmount(e.target.value);
-            clearError('amount');
-          }}
+          error={errors.amount?.message}
+          {...register('amount')}
         />
       </div>
 

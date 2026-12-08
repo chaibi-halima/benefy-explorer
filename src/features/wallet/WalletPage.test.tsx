@@ -150,3 +150,71 @@ describe('Transfert entre soldes', () => {
     expect(calls).toBe(0);
   });
 });
+
+describe('Transfert entre soldes : guidage de la saisie', () => {
+  beforeEach(loginAsDemoUser);
+
+  async function renderForm() {
+    const user = userEvent.setup();
+    renderApp('/');
+    await screen.findByRole('article', { name: 'Repas' });
+    return user;
+  }
+
+  it('place le focus sur le premier champ en erreur à la soumission', async () => {
+    const user = await renderForm();
+
+    await user.selectOptions(screen.getByLabelText('Vers'), 'Repas');
+    await user.type(screen.getByLabelText('Montant'), 'abc');
+    await user.click(screen.getByRole('button', { name: 'Transférer' }));
+    expect(screen.getByLabelText('Vers')).toHaveFocus();
+
+    await user.selectOptions(screen.getByLabelText('Vers'), 'Cadeaux');
+    await user.click(screen.getByRole('button', { name: 'Transférer' }));
+    expect(screen.getByLabelText('Montant')).toHaveFocus();
+  });
+
+  it('valide un champ dès qu’on le quitte, puis à chaque frappe', async () => {
+    const user = await renderForm();
+    const amount = screen.getByLabelText('Montant');
+
+    await user.click(amount);
+    await user.tab();
+    expect(amount).toHaveAccessibleDescription('Saisissez un montant positif, par exemple 12,50.');
+
+    await user.type(amount, '12');
+    expect(amount).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('revalide le montant quand la source change', async () => {
+    const user = await renderForm();
+    const amount = screen.getByLabelText('Montant');
+
+    await user.type(amount, '100');
+    await user.tab();
+    expect(amount).not.toHaveAttribute('aria-invalid');
+
+    // Cadeaux : 80,00 €
+    await user.selectOptions(screen.getByLabelText('Depuis'), 'Cadeaux');
+    await user.selectOptions(screen.getByLabelText('Vers'), 'Repas');
+    expect(amount).toHaveAccessibleDescription(/supérieur au solde disponible \(80,00\s€\)/);
+  });
+
+  it('place le focus sur le montant quand le serveur le refuse', async () => {
+    server.use(
+      http.post('/api/wallets/transfer', () =>
+        HttpResponse.json(
+          { code: 'INSUFFICIENT_FUNDS', message: 'Solde Repas insuffisant pour ce transfert.' },
+          { status: 422 },
+        ),
+      ),
+    );
+    const user = await renderForm();
+
+    await user.type(screen.getByLabelText('Montant'), '20');
+    await user.click(screen.getByRole('button', { name: 'Transférer' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Solde Repas insuffisant');
+    expect(screen.getByLabelText('Montant')).toHaveFocus();
+  });
+});

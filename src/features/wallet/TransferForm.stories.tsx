@@ -38,3 +38,27 @@ export const MemeSolde: Story = {
     );
   },
 };
+
+// mode « onTouched » : l'erreur apparaît quand on quitte le champ, sans attendre la soumission.
+export const ErreurEnQuittantLeChamp: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const amount = canvas.getByLabelText('Montant');
+    await userEvent.click(amount);
+    await userEvent.tab();
+
+    await expect(amount).toHaveAttribute('aria-invalid', 'true');
+    await expect(amount).toHaveAccessibleDescription('Saisissez un montant positif, par exemple 12,50.');
+  },
+};
+
+// Deux champs en erreur : le focus va sur le premier dans l'ordre de l'écran (« Vers »).
+export const FocusSurLePremierChampEnErreur: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.selectOptions(canvas.getByLabelText('Vers'), 'Repas');
+    await userEvent.type(canvas.getByLabelText('Montant'), 'abc');
+    await userEvent.click(canvas.getByRole('button', { name: 'Transférer' }));
+
+    await expect(canvas.getByLabelText('Vers')).toHaveFocus();
+    await expect(canvas.getByLabelText('Montant')).toHaveAttribute('aria-invalid', 'true');
+  },
+};
