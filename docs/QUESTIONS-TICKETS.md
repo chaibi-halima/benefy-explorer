@@ -116,16 +116,27 @@ un composant contrôlé ? »**
 *Pistes : zone `aria-live` présente avant le message, `assertive` ou `polite`, focus non déplacé, pas de délai
 pour une erreur (WCAG 2.2.1).*
 
+## TEST-1 : couverture de tests
+
+**26. « Visez-vous 80 % de couverture ? Que ne mesure pas ce chiffre ? »**
+*Pistes : ligne exécutée ≠ comportement vérifié, assertions, branches, seuil « cliquet », loi de Goodhart.*
+
+**27. « Comment savez-vous qu'un test sert à quelque chose ? »**
+*Pistes : le voir échouer, tests de mutation (Stryker), tests de caractérisation sur du code existant.*
+
+**28. « Que faites-vous des fichiers qui faussent la mesure de couverture ? »**
+*Pistes : stories testées ailleurs, code de composition, artefacts de source maps, seuil par dossier, `istanbul ignore`.*
+
 ## Outillage (questions posées pendant la session)
 
-**26. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**29. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**27. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**30. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*
 
-**28. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
+**31. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
 *Pistes : React DevTools (Components, Profiler, « Highlight updates »), React Query Devtools, dev ou prod.*
 
-**29. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
+**32. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
 *Pistes : `handlers.ts` partagé, service worker (dev, E2E) ou interception Node (Jest), `server.use()`, Storybook.*

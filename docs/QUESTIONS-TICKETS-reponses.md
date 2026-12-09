@@ -565,7 +565,66 @@ depuis le `MutationCache`), testés dans `Toaster.test.tsx`.
 
 ---
 
-## 26. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 26. « Visez-vous 80 % de couverture ? Que ne mesure pas ce chiffre ? »
+
+**Réponse courte :** la couverture dit quelles lignes **ont été exécutées** pendant les tests, pas si leur
+comportement **a été vérifié**. Un test sans assertion qui rend une page couvre des dizaines de lignes et ne prouve
+rien. Je m'en sers comme d'un garde-fou contre les régressions (un seuil en CI), pas comme d'un objectif.
+
+- **Ce qu'elle ne voit pas :** l'absence d'assertion, les cas limites des données (0, montant à 3 décimales, chaîne
+  vide), l'ordre des événements, l'accessibilité, l'intégration avec le vrai backend.
+- **Les branches avant les lignes :** 96 % des lignes mais 87 % des branches dans Benefy avant TEST-1 : les trous
+  étaient des `if` jamais pris dans un sens, comme la règle de *retry* jamais testée (les tests la désactivent).
+- **Loi de Goodhart :** quand une mesure devient un objectif, elle cesse d'être une bonne mesure. Imposer 80 %
+  pousse à tester des getters et du code de composition plutôt que les règles métier.
+- **Le seuil « cliquet » :** juste sous le niveau atteint (90/85/85/90 ici), remonté au fil du temps. Il empêche
+  de *perdre* de la couverture, sans pousser à en gagner artificiellement. Plus strict là où le risque est
+  concentré : 100 % des lignes de `src/api/`.
+
+**Lien avec Benefy :** `coverageThreshold` dans `jest.config.cjs`, vérifié par la CI (`npm run test:coverage`).
+
+---
+
+## 27. « Comment savez-vous qu'un test sert à quelque chose ? »
+
+**Réponse courte :** je le vois **échouer** quand le code est faux. Pour un nouveau comportement, c'est le test
+écrit avant le code. Pour du code existant, je casse le code volontairement (une mutation) et je vérifie qu'un test
+le détecte : c'est le principe des tests de mutation.
+
+- **Dans TEST-1 :** les tests ajoutés décrivent un comportement existant (*tests de caractérisation*) : ils passent
+  tout de suite, ce qui ne prouve rien. Quatre mutations à la main (paramètres vides envoyés, 401 vue comme refus
+  métier, une tentative de plus, toasts en double) ont chacune fait échouer exactement un test.
+- **Outillé :** Stryker génère des centaines de mutants (inverser une condition, changer `<` en `<=`, vider une
+  fonction) et donne un *score de mutation*. Plus fiable que la couverture, mais long à exécuter : plutôt en nuit ou
+  sur les modules critiques.
+- **Signes d'un test inutile :** il passe quand on supprime le code testé, il vérifie un mock plutôt que le résultat,
+  ou il recopie l'implémentation (même calcul dans le test et dans le code).
+
+**Lien avec Benefy :** `src/api/client.test.ts`, `src/app/queryClient.test.ts`, `src/shared/ui/toastStore.test.ts`.
+
+---
+
+## 28. « Que faites-vous des fichiers qui faussent la mesure de couverture ? »
+
+**Réponse courte :** je les sors du calcul quand ils sont testés **ailleurs** ou qu'ils ne contiennent pas de
+logique, et je l'écris dans la configuration avec la raison. Je ne masque pas du code non testé pour atteindre un
+chiffre.
+
+- **Testés ailleurs :** les stories Storybook (0 % sous Jest, qui ne les exécute pas) faisaient passer Benefy de
+  96 % à 77 %. Elles ont leur propre exécuteur (`npx storybook tools test run`). Les exclure est honnête ; fusionner
+  les deux rapports de couverture serait l'option complète.
+- **Sans logique :** points d'entrée (`main.tsx`), faux backend (`src/mocks/`), utilitaires de test.
+- **Artefacts de mesure :** avec SWC, des lignes `export type … = z.infer<…>` apparaissent comme « non exécutées » :
+  du code fantôme rattaché par la *source map*. D'où un seuil sur les **lignes** (100 %) plutôt que sur les
+  instructions pour `src/api/`.
+- **Code défensif inatteignable :** un repli pour le rendu serveur (`globalThis.location ?? …`). Plutôt le laisser
+  non couvert et l'assumer que l'exclure avec `/* istanbul ignore next */`, qui finit par cacher de vrais trous.
+
+**Lien avec Benefy :** `collectCoverageFrom` et `coverageThreshold` dans `jest.config.cjs`, avec leurs commentaires.
+
+---
+
+## 29. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -582,7 +641,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 27. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 30. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
@@ -596,7 +655,7 @@ se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confian
 
 ---
 
-## 28. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
+## 31. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
 
 **Réponse courte :** avec deux outils de dev. **React DevTools** (extension du navigateur) pour l'arbre des
 composants et les rendus, et les **React Query Devtools** pour le cache des données serveur. Je mesure avant
@@ -618,7 +677,7 @@ d'optimiser : pas de `memo` sans un enregistrement du Profiler qui montre un pro
 
 ---
 
-## 29. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
+## 32. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
 
 **Réponse courte :** les routes de l'API sont écrites une fois (`src/mocks/handlers.ts`, données dans `data.ts`), puis
 branchées de deux façons : par un **service worker** dans le navigateur (`browser.ts`, démarré par `main.tsx` si
@@ -630,7 +689,7 @@ par `src/test/setup.ts`). Le code de l'application appelle le vrai `fetch` dans 
 - **Un cas par test :** `server.use(http.post(..., () => HttpResponse.json(..., { status: 500 })))` surcharge une
   route pour un seul test ; `resetHandlers()` et `resetMockData()` remettent tout à zéro après.
 - **Strict en test :** `onUnhandledRequest: 'error'` fait échouer un test qui appelle une route non mockée.
-- **Limites :** le service worker exige HTTPS ou `localhost` (question 26) ; Storybook n'est pas branché sur MSW
+- **Limites :** le service worker exige HTTPS ou `localhost` (question 29) ; Storybook n'est pas branché sur MSW
   (`msw-storybook-addon` le permettrait) ; les mocks peuvent diverger du vrai backend, d'où les schémas zod partagés.
 
 **Lien avec Benefy :** `src/mocks/`, `src/main.tsx`, `src/test/setup.ts`, `playwright.config.ts` (build + preview).

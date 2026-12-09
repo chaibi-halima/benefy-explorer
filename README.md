@@ -36,7 +36,7 @@ dans `.env.local` (ignoré par git). Voir [ARCHITECTURE.md § 8](docs/ARCHITECTU
 |---|---|
 | `npm test` / `npm run test:watch` | Tous les tests (Jest + React Testing Library) / relance à chaque modification |
 | `npx jest <chemin>` / `npx jest -t "<nom du test>"` | Un fichier / un test précis |
-| `npm run test:coverage` | Couverture |
+| `npm run test:coverage` | Couverture, avec seuil minimal (`coverageThreshold` dans `jest.config.cjs`) : sous le seuil, la commande et la CI échouent. Rapport HTML dans `coverage/lcov-report/index.html` |
 
 ### Tests E2E (Playwright)
 
@@ -77,7 +77,7 @@ Le serveur de test (build + preview sur le port 4173) démarre tout seul. Sans `
   sur les échecs de mutation (réseau, 5xx), refus métier affichés sur le bon champ
 - **Thème** : design tokens Sass (bleu nuit pour les actions, rouge de marque en accent), police Ubuntu
   auto-hébergée (voir [ARCHITECTURE.md § 9](docs/ARCHITECTURE.md#9-thème-visuel-et-design-tokens))
-- **Qualité** : 96 tests Jest/RTL (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
+- **Qualité** : 119 tests Jest/RTL (couverture ≈ 96 % des lignes, seuil vérifié en CI) (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
   46 stories Storybook testées (interactions et accessibilité),
   ESLint + jsx-a11y, CI GitHub Actions (lint → types → tests → build → e2e → docker)
 

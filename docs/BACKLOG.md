@@ -111,9 +111,12 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 ### TEST-1 🟢 Couverture
 **AO :** tests automatisés (Jest, RTL)
 
-- [ ] Atteindre 80 % de couverture (`npm run test:coverage`) et ajouter un seuil
+- [x] Atteindre 80 % de couverture (`npm run test:coverage`) et ajouter un seuil
       `coverageThreshold` dans `jest.config.cjs`
-- [ ] Tester `apiFetch` : 204, corps d'erreur invalide, en-tête Authorization
+      (77 % → 96 % des lignes, surtout en excluant les stories, testées par Storybook ; seuil « cliquet »
+      90/85/85/90, et 100 % des lignes de `src/api/`)
+- [x] Tester `apiFetch` : 204, corps d'erreur invalide, en-tête Authorization
+      (plus `Content-Type`, paramètres vides, `isBusinessError`, règle de retry ; contrôlés par mutation)
 
 ### TEST-2 🟡 Cypress
 **AO :** Cypress (en plus de Playwright)
