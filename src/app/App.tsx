@@ -9,9 +9,14 @@ import { makeStore } from './store';
 
 const router = createBrowserRouter(routes);
 
-export function App() {
+interface AppProps {
+  /** Redux DevTools : `true` en développement seulement (fourni par `main.tsx`). */
+  reduxDevTools?: boolean;
+}
+
+export function App({ reduxDevTools = false }: AppProps) {
   const [queryClient] = useState(() => createQueryClient());
-  const [store] = useState(() => makeStore());
+  const [store] = useState(() => makeStore({ devTools: reduxDevTools }));
   return (
     <QueryClientProvider client={queryClient}>
       <Provider store={store}>

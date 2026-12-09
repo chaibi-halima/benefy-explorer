@@ -32,7 +32,7 @@ function renderRoutes(routes: RouteObject[], route: string, { preloadedState }: 
   const router = createMemoryRouter(routes, { initialEntries: [route] });
   // même config qu'en prod (gestion globale des 401), sans retry pour des tests rapides
   const queryClient = createQueryClient({ retry: false });
-  const store = makeStore(preloadedState);
+  const store = makeStore({ preloadedState });
   return {
     router,
     queryClient,
