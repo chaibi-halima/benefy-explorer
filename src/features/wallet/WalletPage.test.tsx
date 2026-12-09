@@ -151,6 +151,74 @@ describe('Transfert entre soldes', () => {
   });
 });
 
+describe('Transfert entre soldes : erreurs globales', () => {
+  beforeEach(loginAsDemoUser);
+
+  const notifications = () => screen.getByRole('region', { name: 'Notifications' });
+
+  async function submitTransfer(amount = '20') {
+    const user = userEvent.setup();
+    renderApp('/');
+    await screen.findByRole('article', { name: 'Repas' });
+    await user.type(screen.getByLabelText('Montant'), amount);
+    await user.click(screen.getByRole('button', { name: 'Transférer' }));
+    return user;
+  }
+
+  it('affiche un toast sur une erreur serveur, sans marquer le montant invalide', async () => {
+    server.use(
+      http.post('/api/wallets/transfer', () =>
+        HttpResponse.json({ code: 'INTERNAL', message: 'Erreur interne' }, { status: 500 }),
+      ),
+    );
+    await submitTransfer();
+
+    expect(await within(notifications()).findByText('Le transfert a échoué. Réessayez.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Montant')).not.toHaveAttribute('aria-invalid');
+    // le rollback de la mise à jour optimiste a bien eu lieu
+    expect(within(screen.getByRole('article', { name: 'Repas' })).getByText(/142,50/)).toBeInTheDocument();
+  });
+
+  it('affiche un toast quand le réseau est coupé', async () => {
+    server.use(http.post('/api/wallets/transfer', () => HttpResponse.error()));
+    await submitTransfer();
+
+    expect(await within(notifications()).findByText('Le transfert a échoué. Réessayez.')).toBeInTheDocument();
+  });
+
+  it('se ferme avec son bouton', async () => {
+    server.use(http.post('/api/wallets/transfer', () => HttpResponse.error()));
+    const user = await submitTransfer();
+    await within(notifications()).findByText('Le transfert a échoué. Réessayez.');
+
+    await user.click(screen.getByRole('button', { name: 'Fermer la notification' }));
+    expect(notifications()).toBeEmptyDOMElement();
+  });
+
+  it('n’affiche pas de toast pour un refus métier (422), déjà affiché sur le champ', async () => {
+    server.use(
+      http.post('/api/wallets/transfer', () =>
+        HttpResponse.json({ code: 'INSUFFICIENT_FUNDS', message: 'Solde Repas insuffisant.' }, { status: 422 }),
+      ),
+    );
+    await submitTransfer();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Solde Repas insuffisant.');
+    expect(notifications()).toBeEmptyDOMElement();
+  });
+
+  it('déconnecte sur une 401 pendant le transfert', async () => {
+    server.use(
+      http.post('/api/wallets/transfer', () =>
+        HttpResponse.json({ code: 'UNAUTHORIZED', message: 'Session expirée' }, { status: 401 }),
+      ),
+    );
+    await submitTransfer();
+
+    expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeInTheDocument();
+  });
+});
+
 describe('Transfert entre soldes : guidage de la saisie', () => {
   beforeEach(loginAsDemoUser);
 

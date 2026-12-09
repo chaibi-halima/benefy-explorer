@@ -63,19 +63,22 @@ Le serveur de test (build + preview sur le port 4173) démarre tout seul. Sans `
 | `npm run build-storybook` | Version statique (`storybook-static/`) |
 | `npx storybook tools test run` | Tests de toutes les stories (fonctions `play` + audit d'accessibilité) |
 | `npx storybook tools test run --changed` | Seulement les stories touchées par les modifications en cours |
+| http://localhost:6006/?path=/review/ | Page de revue des stories modifiées, créée par la commande `/ui-review` de Claude Code (Storybook lancé) |
 
 ## Ce qui est déjà fait (code de référence)
 
 - **Connexion** : store Zustand persistant, routes protégées, redirection vers la page demandée,
-  déconnexion automatique sur une 401 (gérée globalement dans le `QueryCache`)
+  déconnexion automatique sur une 401 (gérée globalement dans le `QueryCache` et le `MutationCache`)
 - **Accueil** : soldes par avantage, total, 5 dernières opérations, états chargement / erreur / réessayer
 - **Opérations** : filtres **synchronisés avec l'URL**, défilement infini (`useInfiniteQuery` +
   `IntersectionObserver`) avec un bouton « Charger plus » pour le clavier, `keepPreviousData`
 - **Explorer** : recherche avec debounce, chips de catégorie (`aria-pressed`), filtre par avantage, tri
+- **Erreurs** : page d'erreur de route (`errorElement`) qui garde la navigation, toast global accessible
+  sur les échecs de mutation (réseau, 5xx), refus métier affichés sur le bon champ
 - **Thème** : design tokens Sass (bleu nuit pour les actions, rouge de marque en accent), police Ubuntu
   auto-hébergée (voir [ARCHITECTURE.md § 9](docs/ARCHITECTURE.md#9-thème-visuel-et-design-tokens))
-- **Qualité** : 72 tests Jest/RTL (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
-  38 stories Storybook testées (interactions et accessibilité),
+- **Qualité** : 96 tests Jest/RTL (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
+  46 stories Storybook testées (interactions et accessibilité),
   ESLint + jsx-a11y, CI GitHub Actions (lint → types → tests → build → e2e → docker)
 
 ## Ce qu'il te reste à faire

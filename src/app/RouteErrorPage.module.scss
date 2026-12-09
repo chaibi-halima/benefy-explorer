@@ -1,0 +1,63 @@
+@use '@/styles/tokens' as *;
+
+.standalone {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: $space-4;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-4;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: $space-8 $space-4;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: $font-weight-bold;
+
+  // focus placé par le code pour l'annonce, pas une cible interactive : pas d'anneau (cf. MerchantDetailPage)
+  &[tabindex='-1']:focus {
+    outline: none;
+  }
+}
+
+.text {
+  margin: 0;
+  color: $color-text-muted;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: $space-3;
+}
+
+// Lien présenté comme l'action principale (même aspect que Button « primary ») :
+// il navigue, c'est donc un <a>, pas un <button>.
+.home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: $space-2 $space-6;
+  border-radius: $radius-sm;
+  background: $color-primary-700;
+  color: $color-text-on-accent;
+  font-weight: $font-weight-bold;
+  text-decoration: none;
+
+  &:hover {
+    background: $color-primary-500;
+  }
+  &:focus-visible {
+    @include focus-ring;
+  }
+}

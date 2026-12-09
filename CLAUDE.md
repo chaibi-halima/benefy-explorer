@@ -11,7 +11,7 @@ si je te demande seulement de m'aider ou de relire.
 - `npm run typecheck`, `npm run lint`, `npm run build`
 - `npm run e2e` : Playwright, projet `chromium` (build + preview sur le port 4173) ; `npm run e2e:chrome` : dans Google Chrome
 - `npx playwright test --ui` / `--headed` / `--debug` / `-g "<nom>"` ; `npx playwright show-report`
-- `npm run storybook` (port 6006) ; `npx storybook tools test run [--changed]` : tests des stories
+- `npm run storybook` (http://localhost:6006, page de revue `/?path=/review/`) ; `npx storybook tools test run [--changed]` : tests des stories
 - Node.js 22.12+ requis (Storybook 11)
 
 ## Stack

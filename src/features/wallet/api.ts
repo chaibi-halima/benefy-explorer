@@ -28,6 +28,8 @@ export const postTransfer = (body: TransferRequest) =>
 export function useTransfer() {
   return useMutation({
     mutationFn: postTransfer,
+    // toast global en cas d'échec réseau ou serveur (MutationCache dans app/queryClient.ts)
+    meta: { errorMessage: 'Le transfert a échoué. Réessayez.' },
     onMutate: async (request, { client }) => {
       // un refetch déjà en vol écraserait la mise à jour optimiste en arrivant
       await client.cancelQueries({ queryKey: walletKeys.all });

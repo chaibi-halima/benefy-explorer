@@ -500,7 +500,72 @@ migration et **non modifiés** pendant. S'ils passent avant et après, le compor
 
 ---
 
-## 23. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 23. « Qu'attrape un Error Boundary, et que n'attrape-t-il pas ? »
+
+**Réponse courte :** il attrape les exceptions levées **pendant le rendu** (et dans les méthodes de cycle de vie)
+de ses enfants, et affiche une interface de secours à la place du sous-arbre. Il **n'attrape pas** les erreurs des
+gestionnaires d'événements, du code asynchrone (`setTimeout`, promesses, `fetch`), ni celles du boundary lui-même.
+
+- **Pourquoi :** une erreur dans un `onClick` n'empêche pas React d'afficher l'écran ; c'est au gestionnaire de la
+  traiter (try/catch, état d'erreur). Une erreur de rendu, elle, laisserait un arbre incohérent : React démonte tout
+  jusqu'au boundary le plus proche, ou toute l'application s'il n'y en a pas (écran blanc).
+- **Erreurs réseau :** React Query les capture et les expose (`isError`) ; elles n'arrivent au boundary que si on le
+  demande (`throwOnError`, ou `useSuspenseQuery`), avec `QueryErrorResetBoundary` pour réessayer.
+- **Où les placer :** la granularité décide de ce qui reste utilisable. Un boundary par page garde la navigation ;
+  un boundary autour d'un widget (« Dernières opérations ») garde le reste de la page.
+- **Réinitialiser :** sans réinitialisation, le boundary reste en erreur. React Router l'efface à la navigation ;
+  `react-error-boundary` propose `resetKeys` et `onReset`.
+- **Journaliser :** en production, on envoie l'erreur à un outil de suivi (Sentry) ; à l'utilisateur, un message
+  générique, sans détail technique.
+
+**Lien avec Benefy :** `src/app/routes.tsx` (deux `errorElement`), `RouteErrorPage.tsx` (focus sur le titre),
+testés dans `RouteErrorPage.test.tsx` en faisant planter la page Opérations avec `jest.mock`.
+
+---
+
+## 24. « Une mutation échoue : gérez-vous l'erreur dans le composant ou globalement ? »
+
+**Réponse courte :** les deux, selon la **nature** de l'erreur. Un refus métier (422, « solde insuffisant ») est
+affiché par le composant, au bon endroit (le champ). Une panne technique (réseau, 5xx) est traitée **une seule fois,
+globalement**, par `MutationCache.onError` : un toast. Une 401 déconnecte, quelle que soit la requête.
+
+- **Pourquoi global :** sans cela, chaque formulaire réécrit « le serveur ne répond pas », ou l'oublie. Le
+  `MutationCache` est appelé pour toutes les mutations, **en plus** de leurs propres `onError` (le rollback
+  optimiste continue de fonctionner).
+- **Le message reste local :** chaque mutation le fournit dans `meta: { errorMessage }`, typé pour toute
+  l'application par l'augmentation de `Register` (`mutationMeta`).
+- **Pas de doublon :** une seule règle partagée, `isBusinessError` (4xx hors 401), décide : le composant affiche
+  ces erreurs, le cache global les ignore.
+- **Le piège corrigé :** avant ARCH-2, la 401 n'était traitée que dans `QueryCache` ; une session expirée pendant
+  un transfert ne déconnectait pas.
+
+**Lien avec Benefy :** `src/app/queryClient.ts`, `isBusinessError` dans `src/api/client.ts`, `meta` de `useTransfer`,
+et les tests « erreurs globales » de `WalletPage.test.tsx` (500, réseau coupé, 422 sans toast, 401).
+
+---
+
+## 25. « Comment rendez-vous un toast accessible ? »
+
+**Réponse courte :** le message s'insère dans une zone `aria-live` **déjà présente** dans le DOM, pour que le
+lecteur d'écran l'annonce sans que le focus bouge. Une erreur reste affichée jusqu'à ce que l'utilisateur la ferme,
+avec un bouton qui a un nom accessible.
+
+- **Zone présente avant le message :** un lecteur d'écran surveille les zones live qu'il connaît. Une zone créée en
+  même temps que son contenu est souvent ignorée. D'où le `<section aria-live>` toujours rendu, même vide.
+- **`assertive` ou `polite` :** `assertive` interrompt la lecture en cours, pour une erreur ; `polite` attend, pour
+  une confirmation (« Transfert effectué », en `role="status"` dans le formulaire).
+- **Ne pas voler le focus :** l'utilisateur continue ce qu'il faisait ; le toast n'est pas une boîte de dialogue.
+- **Pas de disparition automatique pour une erreur :** WCAG 2.2.1 (temps réglable) ; un message qui s'efface en
+  5 s peut ne pas avoir été lu, ou vu par quelqu'un qui zoome sur une autre partie de l'écran.
+- **Le reste :** bouton « Fermer la notification » de 44 px, l'erreur dite par le texte et pas seulement par la
+  bordure rouge, pas de doublon si on clique deux fois, position qui ne masque pas la navigation mobile.
+
+**Lien avec Benefy :** `src/shared/ui/Toaster.tsx` et `toastStore.ts` (Zustand : `show` est appelé hors composant,
+depuis le `MutationCache`), testés dans `Toaster.test.tsx`.
+
+---
+
+## 26. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -517,7 +582,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 24. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 27. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
@@ -531,7 +596,7 @@ se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confian
 
 ---
 
-## 25. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
+## 28. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
 
 **Réponse courte :** avec deux outils de dev. **React DevTools** (extension du navigateur) pour l'arbre des
 composants et les rendus, et les **React Query Devtools** pour le cache des données serveur. Je mesure avant
@@ -550,3 +615,22 @@ d'optimiser : pas de `memo` sans un enregistrement du Profiler qui montre un pro
   build de profiling.
 - **État client :** Zustand et Redux Toolkit se suivent avec l'extension Redux DevTools (middleware `devtools`
   pour Zustand, intégré à `configureStore` pour RTK, cf. ARCH-1).
+
+---
+
+## 29. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
+
+**Réponse courte :** les routes de l'API sont écrites une fois (`src/mocks/handlers.ts`, données dans `data.ts`), puis
+branchées de deux façons : par un **service worker** dans le navigateur (`browser.ts`, démarré par `main.tsx` si
+`VITE_USE_MOCKS=true` : dev et build des E2E), et par une **interception côté Node** dans Jest (`server.ts`, démarré
+par `src/test/setup.ts`). Le code de l'application appelle le vrai `fetch` dans tous les cas.
+
+- **Contre un mock de `fetch` :** le vrai `apiFetch` s'exécute (URL, en-têtes, token, validation zod, `ApiError`) ;
+  un mock de `fetch` court-circuite justement ce qu'on veut tester, et colle au détail des appels.
+- **Un cas par test :** `server.use(http.post(..., () => HttpResponse.json(..., { status: 500 })))` surcharge une
+  route pour un seul test ; `resetHandlers()` et `resetMockData()` remettent tout à zéro après.
+- **Strict en test :** `onUnhandledRequest: 'error'` fait échouer un test qui appelle une route non mockée.
+- **Limites :** le service worker exige HTTPS ou `localhost` (question 26) ; Storybook n'est pas branché sur MSW
+  (`msw-storybook-addon` le permettrait) ; les mocks peuvent diverger du vrai backend, d'où les schémas zod partagés.
+
+**Lien avec Benefy :** `src/mocks/`, `src/main.tsx`, `src/test/setup.ts`, `playwright.config.ts` (build + preview).

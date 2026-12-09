@@ -1,0 +1,41 @@
+@use '@/styles/tokens' as *;
+
+// En haut de l'écran : en mobile, le bas est occupé par la navigation
+.toaster {
+  position: fixed;
+  top: $space-4;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  width: min(100% - #{$space-8}, 480px);
+  transform: translateX(-50%);
+  // la zone vide ne bloque pas les clics sur la page en dessous
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2 $space-2 $space-2 $space-4;
+  border-left: 4px solid $color-danger;
+  border-radius: $radius-md;
+  background: $color-surface;
+  box-shadow: $shadow-md;
+  color: $color-text;
+  pointer-events: auto;
+}
+
+.message {
+  flex: 1;
+  margin: 0;
+}
+
+.close {
+  flex-shrink: 0;
+  min-width: 44px;
+  font-size: 1.5rem;
+  line-height: 1;
+}
