@@ -1,20 +1,21 @@
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ApiError } from '@/api/client';
+import { isApiErrorPayload } from '@/api/rtkBaseQuery';
 import { formatDistance } from '@/shared/lib/format';
 import { BenefitBadge } from '@/shared/ui/BenefitBadge';
 import { ErrorState, Loader } from '@/shared/ui/States';
-import { merchantQuery } from './api';
 import { categoryEmoji, categoryLabels } from './categories';
 import { FavoriteButton } from './FavoriteButton';
+import { useGetMerchantQuery } from './merchantsApi';
 import styles from './MerchantDetailPage.module.scss';
 
 export function MerchantDetailPage() {
   const { id = '' } = useParams();
-  const { data: merchant, error, isPending, refetch } = useQuery(merchantQuery(id));
+  // RTK Query : `isLoading` = premier chargement sans donnée (le `isPending` de React Query)
+  const { data: merchant, error, isLoading, refetch } = useGetMerchantQuery(id);
   const benefitsTitleId = useId();
-  const notFound = error instanceof ApiError && error.status === 404;
+  // L'erreur est un objet sérialisable (pas une instance d'ApiError) : l'état Redux doit le rester
+  const notFound = isApiErrorPayload(error) && error.status === 404;
 
   // Changement de page dans une SPA : le lecteur d'écran n'annonce rien et le focus reste
   // sur le lien cliqué, qui n'existe plus. On place le focus sur le <h1> dès qu'il apparaît
@@ -32,7 +33,7 @@ export function MerchantDetailPage() {
         <span aria-hidden="true">←</span>Retour à Explorer
       </Link>
 
-      {isPending && <Loader label="Chargement du commerçant…" />}
+      {isLoading && <Loader label="Chargement du commerçant…" />}
 
       {notFound && (
         <section className={styles.notFound}>

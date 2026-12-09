@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import type { BenefitType, MerchantCategory } from '@/api/types';
+import { useAppDispatch, useAppSelector } from '@/app/store';
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue';
 import { benefitLabels } from '@/shared/ui/BenefitBadge';
 import { Button } from '@/shared/ui/Button';
@@ -10,7 +11,15 @@ import { EmptyState, ErrorState, Loader } from '@/shared/ui/States';
 import { TextField } from '@/shared/ui/TextField';
 import { type MerchantSearch, merchantsQuery } from './api';
 import { categoryLabels } from './categories';
-import { useExplorerStore } from './explorerStore';
+import {
+  clearFilters,
+  reset,
+  setBenefit,
+  setCategory,
+  setFavoritesOnly,
+  setQuery,
+  setSort,
+} from './explorerSlice';
 import { useFavoritesStore } from './favoritesStore';
 import { MerchantCard } from './MerchantCard';
 import styles from './ExplorerPage.module.scss';
@@ -25,20 +34,14 @@ const sortOptions: SelectOption<MerchantSearch['sort']>[] = [
 ];
 
 export function ExplorerPage() {
-  const {
-    q,
-    category,
-    benefit,
-    sort,
-    favoritesOnly,
-    setQuery,
-    setCategory,
-    setBenefit,
-    setSort,
-    setFavoritesOnly,
-    clearFilters,
-    reset,
-  } = useExplorerStore();
+  // Un sélecteur par champ : useSelector compare le résultat avec `===`. Un sélecteur qui renverrait
+  // un nouvel objet (`(s) => ({ ...s.explorer })`) ferait re-rendre la page à chaque action dispatchée.
+  const q = useAppSelector((s) => s.explorer.q);
+  const category = useAppSelector((s) => s.explorer.category);
+  const benefit = useAppSelector((s) => s.explorer.benefit);
+  const sort = useAppSelector((s) => s.explorer.sort);
+  const favoritesOnly = useAppSelector((s) => s.explorer.favoritesOnly);
+  const dispatch = useAppDispatch();
   const favoriteIds = useFavoritesStore((s) => s.ids);
   const debouncedQ = useDebouncedValue(q, 300);
 
@@ -73,13 +76,13 @@ export function ExplorerPage() {
   const hasOtherFilters = Boolean(debouncedQ.trim() || category || benefit);
   const emptyState = !favoritesOnly ? (
     <EmptyState title="Aucun commerçant trouvé">
-      <Button variant="secondary" onClick={reset}>
+      <Button variant="secondary" onClick={() => dispatch(reset())}>
         Effacer les filtres
       </Button>
     </EmptyState>
   ) : hasOtherFilters ? (
     <EmptyState title="Aucun favori ne correspond à ces filtres">
-      <Button variant="secondary" onClick={clearFilters}>
+      <Button variant="secondary" onClick={() => dispatch(clearFilters())}>
         Effacer les autres filtres
       </Button>
     </EmptyState>
@@ -105,13 +108,13 @@ export function ExplorerPage() {
           type="search"
           placeholder="Rechercher un commerçant ou une ville…"
           value={q}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => dispatch(setQuery(e.target.value))}
         />
       </div>
 
       <div className={styles.chips} role="group" aria-label="Catégories">
         {(Object.keys(categoryLabels) as MerchantCategory[]).map((c) => (
-          <Chip key={c} pressed={category === c} onClick={() => setCategory(category === c ? undefined : c)}>
+          <Chip key={c} pressed={category === c} onClick={() => dispatch(setCategory(category === c ? undefined : c))}>
             {categoryLabels[c]}
           </Chip>
         ))}
@@ -122,13 +125,13 @@ export function ExplorerPage() {
           label="Avantage accepté"
           value={benefit ?? ''}
           options={benefitOptions}
-          onValueChange={(b) => setBenefit(b || undefined)}
+          onValueChange={(b) => dispatch(setBenefit(b || undefined))}
         />
-        <Select label="Trier par" value={sort} options={sortOptions} onValueChange={setSort} />
-        <Chip ref={favoritesToggleRef} pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>
+        <Select label="Trier par" value={sort} options={sortOptions} onValueChange={(value) => dispatch(setSort(value))} />
+        <Chip ref={favoritesToggleRef} pressed={favoritesOnly} onClick={() => dispatch(setFavoritesOnly(!favoritesOnly))}>
           Favoris uniquement
         </Chip>
-        <Button variant="ghost" onClick={reset}>
+        <Button variant="ghost" onClick={() => dispatch(reset())}>
           Réinitialiser
         </Button>
       </div>

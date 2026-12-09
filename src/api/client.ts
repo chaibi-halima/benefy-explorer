@@ -37,7 +37,7 @@ export function setTokenGetter(getter: () => string | null) {
   tokenGetter = getter;
 }
 
-type Query = Record<string, string | number | boolean | undefined | null>;
+export type Query = Record<string, string | number | boolean | undefined | null>;
 
 interface FetchOptions {
   method?: string;

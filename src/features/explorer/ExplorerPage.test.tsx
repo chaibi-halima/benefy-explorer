@@ -1,14 +1,15 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { loginAsDemoUser, renderApp } from '@/test/render';
-import { merchantKeys } from './api';
-import { useExplorerStore } from './explorerStore';
+import { server } from '@/mocks/server';
 import { useFavoritesStore } from './favoritesStore';
+
+const afterEachCleanups: Array<() => void> = [];
+afterEach(() => afterEachCleanups.splice(0).forEach((cleanup) => cleanup()));
 
 describe('Explorer', () => {
   beforeEach(() => {
     loginAsDemoUser();
-    useExplorerStore.getState().reset();
   });
 
   it('liste les commerçants triés par distance', async () => {
@@ -137,28 +138,43 @@ describe('Explorer', () => {
       expect(await screen.findByRole('heading', { level: 1, name: 'Le Petit Bistrot' })).toBeInTheDocument();
     });
 
-    it('précharge le détail au survol de la carte', async () => {
+    // On observe le réseau, pas le cache : le test ne dépend pas de la bibliothèque qui précharge
+    // (React Query, puis RTK Query depuis le bonus ARCH-1).
+    function recordDetailRequests() {
+      const urls: string[] = [];
+      const listener = ({ request }: { request: Request }) => {
+        if (new URL(request.url).pathname === '/api/merchants/m-restaurant-0') urls.push(request.url);
+      };
+      server.events.on('request:start', listener);
+      afterEachCleanups.push(() => server.events.removeListener('request:start', listener));
+      return urls;
+    }
+
+    it('précharge le détail au survol de la carte, une seule fois tant que la donnée est fraîche', async () => {
       const user = userEvent.setup();
-      const { queryClient } = renderApp('/explorer');
+      renderApp('/explorer');
       const link = await screen.findByRole('link', { name: 'Le Petit Bistrot' });
-      expect(queryClient.getQueryState(merchantKeys.detail('m-restaurant-0'))).toBeUndefined();
+      const requests = recordDetailRequests();
 
       await user.hover(link);
+      await waitFor(() => expect(requests).toHaveLength(1));
 
-      await waitFor(() =>
-        expect(queryClient.getQueryState(merchantKeys.detail('m-restaurant-0'))?.status).toBe('success'),
-      );
+      await user.unhover(link);
+      await user.hover(link);
+      await user.click(link);
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Le Petit Bistrot' })).toBeInTheDocument();
+      expect(requests).toHaveLength(1);
     });
 
     it('précharge aussi le détail quand le lien reçoit le focus au clavier', async () => {
-      const { queryClient } = renderApp('/explorer');
+      renderApp('/explorer');
       const link = await screen.findByRole('link', { name: 'Le Petit Bistrot' });
+      const requests = recordDetailRequests();
 
       act(() => link.focus());
 
-      await waitFor(() =>
-        expect(queryClient.getQueryState(merchantKeys.detail('m-restaurant-0'))?.status).toBe('success'),
-      );
+      await waitFor(() => expect(requests).toHaveLength(1));
     });
   });
 
