@@ -17,8 +17,10 @@ favori re-rendrait les 23 cartes.
   et en Zustand 5, une boucle infinie (« Maximum update depth exceeded »). La solution est `useShallow`, qui
   compare le contenu au lieu de la référence.
 - **Les actions sont stables** : `useFavoritesStore((s) => s.toggle)` ne provoque jamais de re-rendu.
-- **Nuance assumée dans Benefy :** `ExplorerPage` déstructure `useExplorerStore()` sans sélecteur. C'est acceptable
-  parce que la page utilise presque tous les champs ; on ne paie donc presque rien de plus.
+- **Nuance dans Benefy :** avant ARCH-1, `ExplorerPage` déstructurait `useExplorerStore()` sans sélecteur, ce qui
+  était acceptable puisque la page utilisait presque tous les champs. Depuis la migration vers Redux Toolkit, elle
+  lit un `useAppSelector` par champ : `useSelector` applique la même règle (`===`), et un objet construit dans le
+  sélecteur ferait re-rendre la page à chaque action dispatchée (react-redux l'avertit en dev).
 - **Comparaison avec un Context React :** tous les consommateurs d'un Context se re-rendent quand sa valeur change,
   sans sélecteur possible. C'est pour ça que Zustand et Redux s'appuient sur `useSyncExternalStore` avec des
   sélecteurs.

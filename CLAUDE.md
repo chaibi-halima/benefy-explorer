@@ -16,7 +16,7 @@ si je te demande seulement de m'aider ou de relire.
 
 ## Stack
 React 19, TypeScript strict, Vite, Sass (modules + tokens), React Router 7, React Query 5, Zustand 5,
-Redux Toolkit (installé, pas encore utilisé), Jest + React Testing Library, Playwright, MSW 2.7 (API mockée).
+Redux Toolkit (filtres d'Explorer, ARCH-1 : `src/app/store.ts`), Jest + React Testing Library, Playwright, MSW 2.7 (API mockée).
 
 ## Architecture
 - `src/features/<domaine>/` : écrans, `api.ts` (query keys + `queryOptions`), stores et tests d'un domaine
@@ -26,7 +26,7 @@ Redux Toolkit (installé, pas encore utilisé), Jest + React Testing Library, Pl
 - Détails et justifications : @docs/ARCHITECTURE.md ; tickets : @docs/BACKLOG.md
 
 ## Conventions
-- Données serveur → React Query. État UI partagé → Zustand. Filtres partageables → URL (`useSearchParams`).
+- Données serveur → React Query. État UI partagé → Zustand (Redux Toolkit pour Explorer, cf. ADR 001). Filtres partageables → URL (`useSearchParams`).
 - Tout appel réseau passe par `apiFetch` (`src/api/client.ts`), avec `signal` transmis.
 - Chaque feature expose une factory de query keys (`xxxKeys`) ; on invalide via ces clés.
 - Styles : un `.module.scss` par composant, valeurs issues de `@/styles/tokens` (pas de couleur ni de graisse

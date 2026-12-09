@@ -2,13 +2,11 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { loginAsDemoUser, renderApp } from '@/test/render';
 import { merchantKeys } from './api';
-import { useExplorerStore } from './explorerStore';
 import { useFavoritesStore } from './favoritesStore';
 
 describe('Explorer', () => {
   beforeEach(() => {
     loginAsDemoUser();
-    useExplorerStore.getState().reset();
   });
 
   it('liste les commerçants triés par distance', async () => {

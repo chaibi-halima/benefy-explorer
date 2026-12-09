@@ -15,7 +15,7 @@ Pour chaque choix : **ce qui est fait**, **pourquoi**, et **la question qu'on pe
 | Type d'état | Outil | Exemple |
 |---|---|---|
 | Données serveur (cache, synchronisation, refetch) | **React Query** | soldes, opérations, commerçants |
-| État UI partagé | **Zustand** | filtres d'Explorer, session |
+| État UI partagé | **Zustand** ; **Redux Toolkit** pour Explorer (ARCH-1, cf. [ADR 001](adr/001-state.md)) | session, favoris ; filtres d'Explorer |
 | État dans l'URL | **useSearchParams** | filtres des opérations (partageables) |
 | État local | `useState` | champs du formulaire de login |
 
