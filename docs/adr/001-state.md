@@ -53,6 +53,46 @@ l'extension : à faire avec `npm run dev` avant l'entretien, pour pouvoir la mon
 Les tests d'intégration d'`ExplorerPage` n'ont **pas été modifiés**, à part la suppression du `reset()` dans
 le `beforeEach` : ils interrogent les rôles accessibles, pas le store.
 
+## Bonus : RTK Query pour le détail commerçant
+
+La page `/explorer/:id` et le préchargement au survol de `MerchantCard` passent par RTK Query
+(`features/explorer/merchantsApi.ts`) ; la liste reste sous React Query. Les deux bibliothèques cohabitent.
+
+- **Brancher RTK Query sur l'existant** : un `baseQuery` maison (`api/rtkBaseQuery.ts`) appelle `apiFetch`,
+  pour garder la base URL, le token, l'annulation et la validation zod. `fetchBaseQuery` les aurait réécrits.
+- **Erreurs** : RTK Query range l'erreur dans l'état Redux, qui doit rester sérialisable. `ApiError` (une
+  classe) est donc convertie en objet `{ status, code, message }`, et la page teste `isApiErrorPayload(error)`
+  au lieu de `error instanceof ApiError`.
+- **401** : React Query la traite dans `QueryCache.onError` ; RTK Query a besoin d'un middleware Redux
+  (`logoutOnUnauthorized` dans `app/store.ts`). La règle « une 401 est traitée à un seul endroit » devient
+  deux endroits, un par bibliothèque.
+
+| Critère | React Query (avant) | RTK Query (bonus) |
+|---|---|---|
+| Code propre à la requête | `merchantQuery` (6 lignes) + une clé dans `merchantKeys` | `merchantsApi.ts` (27 lignes) + `rtkBaseQuery.ts` (45 lignes, réutilisable) + middleware 401 (8 lignes) |
+| Hook dans la page | `useQuery(merchantQuery(id))` | `useGetMerchantQuery(id)`, généré par `createApi` |
+| Préchargement | `queryClient.prefetchQuery(...)`, fraîcheur via `staleTime: 60_000` | `usePrefetch('getMerchant', { ifOlderThan: 60 })` |
+| Clés de cache | factory écrite à la main (`merchantKeys`) | dérivées de l'endpoint et de son argument |
+| Nouvelles tentatives sur 5xx | 2, règle dans `createQueryClient` | **aucune** : à ajouter avec l'utilitaire `retry` de RTK Query (non fait, voir ci-dessous) |
+| Erreur dans le composant | instance d'`ApiError` | objet sérialisable, ou `SerializedError` pour une erreur réseau |
+| Devtools | panneau React Query (`ReactQueryDevtools`) | Redux DevTools : chaque requête est une action (`pending` / `fulfilled` / `rejected`) |
+| Bundle (gzip, mesuré) | 168,5 Ko | **187,4 Ko (+18,9 Ko)**, React Query restant chargé pour le reste de l'app |
+
+Tests : les 4 tests de la page détail n'ont **pas été modifiés** et passent. Un test 401, écrit avant la
+migration, passait déjà avec React Query et passe avec RTK Query. Les deux tests de préchargement lisaient
+le cache de React Query (`queryClient.getQueryState`) : ils observent maintenant **les requêtes vues par
+MSW**, ce qui les rend indépendants de la bibliothèque. C'est la seule modification de test, et elle
+améliore le test (on vérifie aussi qu'un second survol ne relance pas la requête).
+
+Écart volontairement laissé : pas de nouvelle tentative sur 5xx. L'utilitaire `retry` de RTK Query applique
+un délai exponentiel qui ralentirait les tests d'erreur, à moins de rendre ce délai configurable. On ne paie
+pas ce coût pour un exercice de comparaison : c'est noté, pas corrigé.
+
+**Verdict du bonus** : RTK Query est cohérent et bien typé, mais dans une application déjà sous React Query,
+il **double** la configuration transverse (401, retry, devtools, cache) pour un gain nul. Il se justifie
+dans une application déjà sous Redux, où il évite d'ajouter une bibliothèque. Dans Benefy, la recommandation
+est de revenir à React Query pour le détail si le code devait vivre au-delà de l'exercice.
+
 ## Quand choisir quoi
 
 Les mesures montrent que **la performance ne départage pas** les deux : même mécanisme
@@ -67,8 +107,8 @@ Les mesures montrent que **la performance ne départage pas** les deux : même m
 - **Context React** : valeur qui change rarement (thème, langue) ; sans sélecteur, tous les consommateurs
   re-rendent à chaque changement.
 - **RTK Query** : seulement si l'application est déjà sous Redux et qu'on veut un seul outil. Ici, React
-  Query est déjà en place, avec la validation zod et la gestion des 401 : le bonus ARCH-1 sert à comparer,
-  pas à remplacer.
+  Query est déjà en place, avec la validation zod et la gestion des 401 : le bonus (ci-dessus) montre que
+  les deux ensemble doublent la configuration transverse.
 
 ## Décision
 
@@ -94,7 +134,8 @@ On réévaluera si l'état client grossit nettement, ou si plusieurs équipes do
   revenir à un singleton.
 - Premier import `features/ → app/` (les hooks typés de `app/store.ts`) : c'est l'organisation recommandée
   par RTK, sans cycle puisque le slice n'importe pas `app/`.
-- +8,2 Ko gzip chargés sur toutes les pages tant qu'il n'y a pas de code splitting (PERF-1).
+- +8,2 Ko gzip chargés sur toutes les pages tant qu'il n'y a pas de code splitting (PERF-1), et +18,9 Ko de
+  plus avec RTK Query (bonus).
 - Les devtools de RTK sont actifs en production par défaut : n'importe qui avec l'extension pourrait lire
   l'état et rejouer des actions. Benefy inverse ce défaut : `makeStore({ devTools })` vaut `false` sauf si
   on le demande, et `main.tsx` (seul fichier qui lit `import.meta.env`) passe `import.meta.env.DEV` à `App`.

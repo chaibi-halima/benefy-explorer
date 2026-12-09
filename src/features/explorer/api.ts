@@ -12,7 +12,6 @@ export interface MerchantSearch {
 export const merchantKeys = {
   all: ['merchants'] as const,
   search: (s: MerchantSearch) => [...merchantKeys.all, 'search', s] as const,
-  detail: (id: string) => [...merchantKeys.all, 'detail', id] as const,
 };
 
 export const merchantsQuery = (search: MerchantSearch) =>
@@ -22,14 +21,3 @@ export const merchantsQuery = (search: MerchantSearch) =>
     staleTime: 60_000,
   });
 
-/**
- * Détail d'un commerçant. Même `staleTime` que la liste : une donnée préchargée au survol
- * reste fraîche pendant 1 min, donc `prefetchQuery` ne relance pas la requête à chaque survol
- * et la page s'affiche sans chargement.
- */
-export const merchantQuery = (id: string) =>
-  queryOptions({
-    queryKey: merchantKeys.detail(id),
-    queryFn: ({ signal }) => apiFetch(`/merchants/${encodeURIComponent(id)}`, { signal, schema: merchantSchema }),
-    staleTime: 60_000,
-  });

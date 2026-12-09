@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { merchants } from '@/mocks/data';
 import { server } from '@/mocks/server';
 import { loginAsDemoUser, renderApp } from '@/test/render';
+import { useAuthStore } from '@/features/auth/authStore';
 import { useFavoritesStore } from './favoritesStore';
 
 // Le Petit Bistrot : premier restaurant des mocks (données déterministes)
@@ -56,5 +57,17 @@ describe('Page détail commerçant', () => {
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  it('déconnecte l’utilisatrice et renvoie vers la connexion quand la session a expiré (401)', async () => {
+    server.use(
+      http.get('/api/merchants/:id', () =>
+        HttpResponse.json({ code: 'UNAUTHORIZED', message: 'Session expirée' }, { status: 401 }),
+      ),
+    );
+    renderApp('/explorer/m-restaurant-0');
+
+    expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeInTheDocument();
+    expect(useAuthStore.getState().token).toBeNull();
   });
 });

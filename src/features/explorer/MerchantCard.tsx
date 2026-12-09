@@ -1,12 +1,11 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { type Ref, useId } from 'react';
 import { Link } from 'react-router-dom';
 import type { Merchant } from '@/api/types';
 import { formatDistance } from '@/shared/lib/format';
 import { BenefitBadge } from '@/shared/ui/BenefitBadge';
-import { merchantQuery } from './api';
 import { categoryEmoji, categoryLabels } from './categories';
 import { FavoriteButton } from './FavoriteButton';
+import { MERCHANT_FRESH_SECONDS, usePrefetch } from './merchantsApi';
 import styles from './MerchantCard.module.scss';
 
 interface MerchantCardProps {
@@ -19,10 +18,10 @@ interface MerchantCardProps {
 
 export function MerchantCard({ merchant: m, onUnfavorite, favoriteButtonRef }: MerchantCardProps) {
   const titleId = useId();
-  const queryClient = useQueryClient();
-  // Survol ou focus clavier : on lance la requête du détail avant le clic.
-  // Si la donnée est encore fraîche (staleTime), prefetchQuery ne fait rien.
-  const prefetch = () => void queryClient.prefetchQuery(merchantQuery(m.id));
+  // Survol ou focus clavier : on lance la requête du détail avant le clic (RTK Query, bonus ARCH-1).
+  // `ifOlderThan` : une donnée de moins d'une minute n'est pas redemandée (le `staleTime` de React Query).
+  const prefetchMerchant = usePrefetch('getMerchant', { ifOlderThan: MERCHANT_FRESH_SECONDS });
+  const prefetch = () => prefetchMerchant(m.id);
 
   return (
     <article className={styles.card} aria-labelledby={titleId}>

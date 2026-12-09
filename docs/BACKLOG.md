@@ -80,7 +80,8 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
       verbosité, devtools, testabilité, quand choisir l'une ou l'autre
       (décision : Zustand par défaut, RTK limité à Explorer ; mesures identiques au Profiler, +8,2 Ko gzip)
 - [x] Couper les devtools Redux en production (`makeStore({ devTools })`, valeur fournie par `main.tsx`)
-- [ ] Bonus : RTK Query à la place de React Query pour **une** feature, puis comparer
+- [x] Bonus : RTK Query à la place de React Query pour **une** feature, puis comparer
+      (détail commerçant + préchargement ; `baseQuery` sur `apiFetch`, middleware 401 ; pas de retry 5xx, noté dans l'ADR)
 
 ### ARCH-2 🟡 Error Boundary et gestion d'erreurs globale
 - [x] `errorElement` de React Router + un `ErrorBoundary` par page

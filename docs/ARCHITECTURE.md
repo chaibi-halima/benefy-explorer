@@ -31,7 +31,9 @@ Chaque feature expose une *factory* de clés (`transactionKeys.list(filters)`) e
 ## 4. Client API
 `apiFetch` centralise : base URL, token, sérialisation JSON, `AbortSignal` (annulation quand un composant
 se démonte ou qu'une requête est remplacée), et conversion des erreurs HTTP en `ApiError` typée.
-Les 401 sont traitées **une seule fois**, dans `QueryCache.onError` et `MutationCache.onError` (déconnexion).
+Les 401 sont traitées **une seule fois**, dans `QueryCache.onError` et `MutationCache.onError` (déconnexion) ;
+exception : le détail commerçant, sous RTK Query (bonus ARCH-1), passe par le middleware `logoutOnUnauthorized`
+de `app/store.ts` (cf. [ADR 001](adr/001-state.md)).
 Les autres échecs de mutation (réseau, 5xx) affichent un **toast global** (`meta.errorMessage`) ; les refus
 métier (4xx, `isBusinessError`) restent à l'écran qui a envoyé la requête, sur le bon champ. Un plantage de
 rendu est rattrapé par l'`errorElement` de React Router (`RouteErrorPage`) : par page sous le `Layout`
