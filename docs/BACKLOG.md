@@ -76,8 +76,10 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 
 - [x] Réécrire `explorerStore` avec `createSlice` + `configureStore` + `<Provider>`
       (fabrique `makeStore(preloadedState)` dans `app/store.ts` : un store neuf par test, sans `reset()`)
-- [ ] Comparer les deux implémentations dans un court ADR (`docs/adr/001-state.md`) :
+- [x] Comparer les deux implémentations dans un court ADR (`docs/adr/001-state.md`) :
       verbosité, devtools, testabilité, quand choisir l'une ou l'autre
+      (décision : Zustand par défaut, RTK limité à Explorer ; mesures identiques au Profiler, +8,2 Ko gzip)
+- [ ] Couper les devtools Redux en production (`makeStore({ devTools })`, valeur fournie par `main.tsx`)
 - [ ] Bonus : RTK Query à la place de React Query pour **une** feature, puis comparer
 
 ### ARCH-2 🟡 Error Boundary et gestion d'erreurs globale

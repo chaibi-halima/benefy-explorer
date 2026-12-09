@@ -1,6 +1,6 @@
 # ADR 001 : état client, Zustand ou Redux Toolkit
 
-- **Statut** : proposé (ARCH-1), brouillon à compléter
+- **Statut** : accepté (ARCH-1)
 - **Contexte** : les filtres d'Explorer (recherche, catégorie, avantage, tri, « Favoris uniquement ») vivaient
   dans un store Zustand (`explorerStore`). Redux Toolkit est listé dans l'environnement technique de la
   mission : ARCH-1 migre ce store vers RTK pour comparer les deux sur le même code. Les données serveur
@@ -43,28 +43,46 @@ les deux versions). Chiffres = nombre de commits React dans la page.
 | Isolation des tests | store singleton : `reset()` à appeler dans chaque `beforeEach` | `makeStore()` : un store neuf par test, `preloadedState` pour partir d'un état donné |
 | Test de la logique | via le hook ou `getState()` | reducer = fonction pure, testée sans React ni store (`explorerSlice.test.ts`) |
 | Accès hors React | `useXxxStore.getState()` depuis n'importe quel module | seulement via l'instance du store (à transmettre explicitement, puisqu'il n'y a plus de singleton) |
-| Devtools | middleware `devtools` à ajouter (même extension Redux DevTools) | actifs par défaut avec `configureStore` : historique des actions, diff d'état, time-travel |
+| Devtools | middleware `devtools` de `zustand/middleware` à ajouter store par store (même extension Redux DevTools) ; sans lui, rien | actifs par défaut (`configureStore`, option `devTools = true`) : historique des actions nommées, diff d'état, time-travel. **Actifs aussi en production** si on ne les coupe pas |
 | Conventions imposées | aucune (libre, donc à cadrer en équipe) | fortes : actions nommées `explorer/setQuery`, reducers purs, état sérialisable |
 
-> **À compléter (toi)** : capture ou description de Redux DevTools sur Explorer (`npm run dev`, taper une
-> recherche, regarder la liste des actions et le time-travel). Le conteneur de l'agent n'a pas de navigateur
-> avec l'extension, cette ligne n'est donc pas encore vérifiée.
+Vérification des devtools : lue dans le code de `@reduxjs/toolkit` 2.15 installé (`devTools = true` par défaut,
+branchement sur `window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__`). Pas encore observée dans un navigateur avec
+l'extension : à faire avec `npm run dev` avant l'entretien, pour pouvoir la montrer.
 
 Les tests d'intégration d'`ExplorerPage` n'ont **pas été modifiés**, à part la suppression du `reset()` dans
 le `beforeEach` : ils interrogent les rôles accessibles, pas le store.
 
 ## Quand choisir quoi
 
-> **À compléter (toi)** : à partir des mesures ci-dessus. Pistes à trancher :
-> - Taille et nombre d'équipes qui touchent l'état client ?
-> - Besoin de tracer et rejouer les événements (devtools, journalisation des actions, undo) ?
-> - Besoin d'accéder à l'état hors de React (client API, `QueryCache`) ?
-> - Ce qu'apporte RTK Query face à React Query (bonus ARCH-1) ?
+Les mesures montrent que **la performance ne départage pas** les deux : même mécanisme
+(`useSyncExternalStore` + sélecteurs), mêmes rendus. Le choix se fait sur l'organisation et l'outillage.
+
+- **Zustand** : état client de taille modeste, possédé par une équipe ; besoin de lire l'état hors de React
+  (client API, `QueryCache`) ; on veut le moins de plomberie possible. C'est le cas de la plupart des
+  applications dont l'état serveur est déjà dans React Query : il reste peu d'état client.
+- **Redux Toolkit** : état client volumineux et partagé entre plusieurs équipes, où des conventions imposées
+  (actions nommées, reducers purs) évitent que chacun invente sa façon de faire ; besoin de tracer, rejouer
+  ou journaliser les événements (devtools, undo/redo, middleware d'audit) ; base de code Redux existante.
+- **Context React** : valeur qui change rarement (thème, langue) ; sans sélecteur, tous les consommateurs
+  re-rendent à chaque changement.
+- **RTK Query** : seulement si l'application est déjà sous Redux et qu'on veut un seul outil. Ici, React
+  Query est déjà en place, avec la validation zod et la gestion des 401 : le bonus ARCH-1 sert à comparer,
+  pas à remplacer.
 
 ## Décision
 
-> **À compléter (toi)** : garder RTK pour Explorer, revenir à Zustand, ou généraliser l'un des deux ?
-> Justifier avec un ou deux critères du tableau, pas tous.
+- **Zustand reste l'outil par défaut** pour tout nouvel état client de Benefy : l'état client y est petit
+  (5 filtres, une session, des favoris, des toasts) et deux stores ont besoin d'être lus hors de React.
+- **Explorer reste sous Redux Toolkit**, en périmètre limité : la mission demande Redux, et ce slice montre
+  le schéma complet (slice, fabrique de store, hooks typés, `preloadedState` dans les tests).
+- **On ne généralise pas RTK**, et la migration ne doit pas s'étendre à d'autres stores sans un nouvel ADR.
+
+Critères décisifs : le **coût** (+8,2 Ko gzip et une couche de plomberie pour un gain de rendu nul) contre
+le **seul gain net** constaté, l'isolation des tests par `makeStore()` ; or ce gain s'obtient aussi avec
+Zustand (`createStore` de `zustand/vanilla` + un Context), sans changer de bibliothèque.
+
+On réévaluera si l'état client grossit nettement, ou si plusieurs équipes doivent écrire dans le même état.
 
 ## Conséquences
 
@@ -77,3 +95,7 @@ le `beforeEach` : ils interrogent les rôles accessibles, pas le store.
 - Premier import `features/ → app/` (les hooks typés de `app/store.ts`) : c'est l'organisation recommandée
   par RTK, sans cycle puisque le slice n'importe pas `app/`.
 - +8,2 Ko gzip chargés sur toutes les pages tant qu'il n'y a pas de code splitting (PERF-1).
+- Devtools actifs en production par défaut : n'importe qui avec l'extension peut lire l'état et rejouer des
+  actions. Sans gravité ici (des filtres de recherche), mais à couper avant d'y mettre des données sensibles :
+  `makeStore` recevra une option `devTools`, fournie par `main.tsx`, seul fichier qui lit `import.meta.env`.
+  Suivi dans ce ticket : non fait dans le code (voir BACKLOG).
