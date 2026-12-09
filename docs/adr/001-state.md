@@ -43,7 +43,7 @@ les deux versions). Chiffres = nombre de commits React dans la page.
 | Isolation des tests | store singleton : `reset()` à appeler dans chaque `beforeEach` | `makeStore()` : un store neuf par test, `preloadedState` pour partir d'un état donné |
 | Test de la logique | via le hook ou `getState()` | reducer = fonction pure, testée sans React ni store (`explorerSlice.test.ts`) |
 | Accès hors React | `useXxxStore.getState()` depuis n'importe quel module | seulement via l'instance du store (à transmettre explicitement, puisqu'il n'y a plus de singleton) |
-| Devtools | middleware `devtools` de `zustand/middleware` à ajouter store par store (même extension Redux DevTools) ; sans lui, rien | actifs par défaut (`configureStore`, option `devTools = true`) : historique des actions nommées, diff d'état, time-travel. **Actifs aussi en production** si on ne les coupe pas |
+| Devtools | middleware `devtools` de `zustand/middleware` à ajouter store par store (même extension Redux DevTools) ; sans lui, rien | actifs par défaut (`configureStore`, option `devTools = true`) : historique des actions nommées, diff d'état, time-travel. **Actifs aussi en production** : Benefy inverse ce défaut (`makeStore({ devTools })`, `true` en dev seulement) |
 | Conventions imposées | aucune (libre, donc à cadrer en équipe) | fortes : actions nommées `explorer/setQuery`, reducers purs, état sérialisable |
 
 Vérification des devtools : lue dans le code de `@reduxjs/toolkit` 2.15 installé (`devTools = true` par défaut,
@@ -95,7 +95,7 @@ On réévaluera si l'état client grossit nettement, ou si plusieurs équipes do
 - Premier import `features/ → app/` (les hooks typés de `app/store.ts`) : c'est l'organisation recommandée
   par RTK, sans cycle puisque le slice n'importe pas `app/`.
 - +8,2 Ko gzip chargés sur toutes les pages tant qu'il n'y a pas de code splitting (PERF-1).
-- Devtools actifs en production par défaut : n'importe qui avec l'extension peut lire l'état et rejouer des
-  actions. Sans gravité ici (des filtres de recherche), mais à couper avant d'y mettre des données sensibles :
-  `makeStore` recevra une option `devTools`, fournie par `main.tsx`, seul fichier qui lit `import.meta.env`.
-  Suivi dans ce ticket : non fait dans le code (voir BACKLOG).
+- Les devtools de RTK sont actifs en production par défaut : n'importe qui avec l'extension pourrait lire
+  l'état et rejouer des actions. Benefy inverse ce défaut : `makeStore({ devTools })` vaut `false` sauf si
+  on le demande, et `main.tsx` (seul fichier qui lit `import.meta.env`) passe `import.meta.env.DEV` à `App`.
+  Un test (`app/store.test.ts`) vérifie que l'extension n'est pas branchée par défaut.
