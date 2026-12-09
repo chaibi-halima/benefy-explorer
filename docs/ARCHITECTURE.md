@@ -31,7 +31,11 @@ Chaque feature expose une *factory* de clés (`transactionKeys.list(filters)`) e
 ## 4. Client API
 `apiFetch` centralise : base URL, token, sérialisation JSON, `AbortSignal` (annulation quand un composant
 se démonte ou qu'une requête est remplacée), et conversion des erreurs HTTP en `ApiError` typée.
-Les 401 sont traitées **une seule fois**, dans `QueryCache.onError`.
+Les 401 sont traitées **une seule fois**, dans `QueryCache.onError` et `MutationCache.onError` (déconnexion).
+Les autres échecs de mutation (réseau, 5xx) affichent un **toast global** (`meta.errorMessage`) ; les refus
+métier (4xx, `isBusinessError`) restent à l'écran qui a envoyé la requête, sur le bon champ. Un plantage de
+rendu est rattrapé par l'`errorElement` de React Router (`RouteErrorPage`) : par page sous le `Layout`
+(navigation conservée), et à la racine.
 Chaque réponse est **validée par un schéma zod** (`apiFetch(path, { schema })`) : les types de
 `src/api/types.ts` sont déduits des schémas (`z.infer`), une seule source de vérité pour le contrat, et une
 réponse non conforme devient une `ApiError` `INVALID_RESPONSE` au lieu d'un « NaN € » plus loin.

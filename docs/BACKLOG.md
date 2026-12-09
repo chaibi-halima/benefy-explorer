@@ -80,8 +80,12 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 - [ ] Bonus : RTK Query à la place de React Query pour **une** feature, puis comparer
 
 ### ARCH-2 🟡 Error Boundary et gestion d'erreurs globale
-- [ ] `errorElement` de React Router + un `ErrorBoundary` par page
-- [ ] Toast global sur les erreurs de mutation (`MutationCache.onError`)
+- [x] `errorElement` de React Router + un `ErrorBoundary` par page
+      (une route sans chemin sous `Layout` pour les pages, qui gardent l'en-tête et la navigation ; une autre à
+      la racine pour le reste ; React Router efface l'erreur à la navigation)
+- [x] Toast global sur les erreurs de mutation (`MutationCache.onError`)
+      (réseau et 5xx → toast avec `meta.errorMessage` ; 401 → déconnexion, aussi pour les mutations ;
+      refus métier 4xx → laissé à l'écran, sur le bon champ)
 
 ### ARCH-3 🟡 Variables d'environnement et vrai backend
 - [x] `VITE_API_URL` et `VITE_USE_MOCKS` ; MSW activé seulement si `VITE_USE_MOCKS=true`

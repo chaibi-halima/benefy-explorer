@@ -13,6 +13,15 @@ export class ApiError extends Error {
 }
 
 /**
+ * Refus « métier » du serveur (4xx hors 401 : saisie refusée, solde insuffisant…) : c'est à l'écran
+ * qui a envoyé la requête de l'afficher, sur le bon champ. Le reste (réseau, 5xx, 401) est traité
+ * globalement par le QueryClient : toast ou déconnexion.
+ */
+export function isBusinessError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 401;
+}
+
+/**
  * Configuration injectée au démarrage par `main.tsx` (lu depuis `VITE_API_URL`).
  * Le client ne lit pas `import.meta.env` lui-même : il reste testable sous Jest (CommonJS),
  * et c'est l'application qui décide de sa configuration, pas le module réseau.

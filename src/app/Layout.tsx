@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/features/auth/authStore';
 import { Button } from '@/shared/ui/Button';
+import { Toaster } from '@/shared/ui/Toaster';
 import styles from './Layout.module.scss';
 
 const links = [
@@ -52,6 +53,8 @@ export function Layout() {
       <main id="main" className={styles.main} tabIndex={-1}>
         <Outlet />
       </main>
+
+      <Toaster />
     </div>
   );
 }

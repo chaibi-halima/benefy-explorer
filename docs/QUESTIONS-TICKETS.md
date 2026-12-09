@@ -104,13 +104,28 @@ un composant contrôlé ? »**
 **22. « Vous migrez un formulaire vers une autre librairie. Comment savez-vous que rien n'est cassé ? »**
 *Pistes : tests WAL-1 inchangés, requêtes par rôle, le bug d'ordre du focus trouvé par un test.*
 
+## ARCH-2 : Error Boundary et gestion d'erreurs globale
+
+**23. « Qu'attrape un Error Boundary, et que n'attrape-t-il pas ? »**
+*Pistes : erreurs de rendu, gestionnaires d'événements, code asynchrone, `errorElement`, `throwOnError`, réinitialisation.*
+
+**24. « Une mutation échoue : gérez-vous l'erreur dans le composant ou globalement ? »**
+*Pistes : `MutationCache.onError`, `meta`, refus métier ou panne technique, 401 traitée une seule fois, pas de doublon.*
+
+**25. « Comment rendez-vous un toast accessible ? »**
+*Pistes : zone `aria-live` présente avant le message, `assertive` ou `polite`, focus non déplacé, pas de délai
+pour une erreur (WCAG 2.2.1).*
+
 ## Outillage (questions posées pendant la session)
 
-**23. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**26. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**24. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**27. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*
 
-**25. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
+**28. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
 *Pistes : React DevTools (Components, Profiler, « Highlight updates »), React Query Devtools, dev ou prod.*
+
+**29. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
+*Pistes : `handlers.ts` partagé, service worker (dev, E2E) ou interception Node (Jest), `server.use()`, Storybook.*

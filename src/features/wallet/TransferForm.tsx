@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useMemo, useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
-import { ApiError } from '@/api/client';
+import { isBusinessError } from '@/api/client';
 import type { Wallet } from '@/api/types';
 import { formatEuro } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/Button';
@@ -55,10 +55,10 @@ export function TransferForm({ wallets }: { wallets: Wallet[] }) {
         resetField('amount');
       },
       // Le refus du serveur (solde insuffisant…) concerne le montant : il devient une erreur de ce champ,
-      // effacée comme les autres dès que la saisie est corrigée.
+      // effacée comme les autres dès que la saisie est corrigée. Réseau, 5xx et 401 sont traités
+      // globalement (toast ou déconnexion, cf. app/queryClient.ts) : ils ne concernent pas ce champ.
       onError: (error) => {
-        const message = error instanceof ApiError ? error.message : 'Le transfert a échoué. Réessayez.';
-        setError('amount', { type: 'server', message }, { shouldFocus: true });
+        if (isBusinessError(error)) setError('amount', { type: 'server', message: error.message }, { shouldFocus: true });
       },
     });
   };
