@@ -69,7 +69,7 @@ La page `/explorer/:id` et le préchargement au survol de `MerchantCard` passent
 
 | Critère | React Query (avant) | RTK Query (bonus) |
 |---|---|---|
-| Code propre à la requête | `merchantQuery` (6 lignes) + une clé dans `merchantKeys` | `merchantsApi.ts` (27 lignes) + `rtkBaseQuery.ts` (45 lignes, réutilisable) + middleware 401 (8 lignes) |
+| Code propre à la requête | `merchantQuery` (6 lignes) + une clé dans `merchantKeys` | `merchantsApi.ts` (25 lignes) + `rtkBaseQuery.ts` (43 lignes, réutilisable) + middleware 401 (8 lignes) |
 | Hook dans la page | `useQuery(merchantQuery(id))` | `useGetMerchantQuery(id)`, généré par `createApi` |
 | Préchargement | `queryClient.prefetchQuery(...)`, fraîcheur via `staleTime: 60_000` | `usePrefetch('getMerchant', { ifOlderThan: 60 })` |
 | Clés de cache | factory écrite à la main (`merchantKeys`) | dérivées de l'endpoint et de son argument |
