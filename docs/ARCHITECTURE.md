@@ -48,6 +48,10 @@ réponse non conforme devient une `ApiError` `INVALID_RESPONSE` au lieu d'un « 
   aussi que l'élément est accessible.
 - MSW plutôt que `jest.mock(fetch)` : on teste le vrai code réseau, et `server.use()` permet de
   simuler une 500 ou une 401 pour un seul test.
+- **Couverture** : seuil « cliquet » dans `jest.config.cjs` (90 % instructions et lignes, 85 % branches et
+  fonctions ; 100 % des lignes de `src/api/`), vérifié en CI. Les stories sont exclues : Storybook les teste.
+  Le chiffre est un garde-fou contre les régressions, pas un objectif : on teste les règles qui comptent
+  (retry, refus métier, en-têtes), pas les lignes qui manquent.
 - *Question* : « Comment rendez-vous vos tests E2E stables en CI ? » (données déterministes, pas de `sleep`,
   attentes auto de Playwright, retries en CI uniquement, traces au premier retry)
 
