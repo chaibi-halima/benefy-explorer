@@ -24,6 +24,7 @@ Node.js **22.12 ou plus** est requis (Storybook 11).
 |---|---|
 | `npm run dev` | Serveur de dev Vite, avec les React Query Devtools (logo flottant en bas à droite) |
 | `npm run build` / `npm run preview` | Build de production / le servir en local sur le port 4173 |
+| `npm run analyze` | Build + carte du bundle (`reports/bundle.html`, ouverte dans le navigateur) : ce que pèse chaque chunk |
 | `npm run lint` / `npm run typecheck` | ESLint (avec règles a11y) / TypeScript strict |
 | `docker build -t benefy . && docker run -p 8080:80 benefy` | Image nginx de production |
 
@@ -75,9 +76,11 @@ Le serveur de test (build + preview sur le port 4173) démarre tout seul. Sans `
 - **Explorer** : recherche avec debounce, chips de catégorie (`aria-pressed`), filtre par avantage, tri
 - **Erreurs** : page d'erreur de route (`errorElement`) qui garde la navigation, toast global accessible
   sur les échecs de mutation (réseau, 5xx), refus métier affichés sur le bon champ
+- **Performance** : une page = un chunk (`route.lazy`), accueil préchargé pendant la connexion, carte du bundle
+  avec `npm run analyze` (voir [ARCHITECTURE.md § 7](docs/ARCHITECTURE.md#7-performance))
 - **Thème** : design tokens Sass (bleu nuit pour les actions, rouge de marque en accent), police Ubuntu
   auto-hébergée (voir [ARCHITECTURE.md § 9](docs/ARCHITECTURE.md#9-thème-visuel-et-design-tokens))
-- **Qualité** : 119 tests Jest/RTL (couverture ≈ 96 % des lignes, seuil vérifié en CI) (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
+- **Qualité** : 140 tests Jest/RTL (couverture ≈ 96 % des lignes, seuil vérifié en CI) (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
   46 stories Storybook testées (interactions et accessibilité),
   ESLint + jsx-a11y, CI GitHub Actions (lint → types → tests → build → e2e → docker)
 

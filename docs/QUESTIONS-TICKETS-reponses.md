@@ -626,7 +626,79 @@ chiffre.
 
 ---
 
-## 29. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 29. « `React.lazy` + `Suspense` ou la propriété `lazy` des routes : lequel choisissez-vous ? »
+
+**Réponse courte :** avec un *data router* (`createBrowserRouter`), la propriété `lazy` de la route. Le router
+télécharge le chunk **avant** de changer de page : l'ancienne reste affichée, sans flash de loader, et un
+échec de chargement arrive dans l'`errorElement` de la route. Sans data router, ou pour un composant qui n'est
+pas une page (une modale lourde, un graphique), `React.lazy` + `Suspense`.
+
+- **Ce que `React.lazy` impose :** un export par défaut (`.then((m) => ({ default: m.Page }))` sinon), un
+  `Suspense` pour le fallback, et un Error Boundary pour un chunk en échec. L'ancienne page disparaît dès le
+  clic, remplacée par le fallback.
+- **Le piège de `route.lazy` :** à la première visite (lien partagé, rechargement), le router n'a rien à
+  afficher tant que le chunk n'est pas là. Il faut un `hydrateFallbackElement`, sinon page vide et
+  avertissement.
+- **La cascade :** le code de la page arrive, *puis* elle lance ses requêtes. `lazy` peut aussi renvoyer un
+  `loader`, que le router lance en parallèle du code ; avec React Query, ce loader ferait un
+  `ensureQueryData`.
+- **Dans les tests :** le chargement du module passe à l'intérieur du premier test qui ouvre la page. Dans
+  Benefy, le premier test d'Explorer dépassait parfois la seconde d'attente par défaut de `findBy`, avec la
+  couverture et la suite en parallèle : `asyncUtilTimeout` passé à 3 s dans `src/test/setup.ts`.
+- **Une panne contenue :** avec un import statique, un module cassé empêche toute l'application de démarrer ;
+  avec un import dynamique, seule la route concernée affiche une erreur.
+
+**Lien avec Benefy :** `src/app/routes.tsx`, testé par `routes.lazy.test.tsx` (fallback de première visite) et
+`routes.lazy-error.test.tsx` (chunk en échec, les autres pages fonctionnent).
+
+---
+
+## 30. « Vous avez découpé le bundle par route, et le premier affichage n'est pas plus rapide. Pourquoi ? »
+
+**Réponse courte :** un `import()` ne sort du bundle initial que le code que **personne d'autre n'importe**. Les
+pages sont petites ; ce qui pèse, ce sont les bibliothèques partagées (React, router, cache de requêtes,
+validation), et la première page en a besoin. Le découpage ajoute aussi des requêtes. Le gain se voit
+surtout sur le temps d'exécution (TBT), et il grandit avec l'application.
+
+- **Mesuré dans Benefy, sur `/login` :** 187 → 166 Ko de JS gzip au démarrage, TBT 250 → 170 ms, score
+  88 → 90, mais FCP et LCP +0,1 s : on passe d'un fichier à six.
+- **Les chunks partagés :** le bundler sort le code commun dans des chunks à part, chargés au démarrage. Leurs
+  noms trompent : « States » contenait React Router, « types » contenait zod. Une carte du bundle
+  (`rollup-plugin-visualizer`, `source-map-explorer`) évite de chercher au mauvais endroit.
+- **Le coût des requêtes :** chaque chunk est un aller-retour. HTTP/2 le réduit (multiplexage), le
+  `modulepreload` que Vite ajoute dans `index.html` les lance en parallèle. Trop de petits chunks finit par
+  coûter plus qu'il ne rapporte.
+- **Aller plus loin :** précharger la page suivante probable (l'accueil, pendant la saisie du mot de passe),
+  alléger une bibliothèque (`zod/mini`), charger un reducer Redux à la demande, ou rendre côté serveur.
+
+**Lien avec Benefy :** `docs/ARCHITECTURE.md` § 7 (tableau avant/après), `npm run analyze`, `loadWalletPage`.
+
+---
+
+## 31. « Lighthouse donne 42 en local, ou une page blanche. Que faites-vous ? »
+
+**Réponse courte :** je vérifie d'abord les **conditions de mesure** avant de toucher au code. Sur le serveur de
+dev, Benefy obtenait 42 (10 Mo de JS non minifié, un fichier par module) ; sur le build de prod, en fenêtre
+privée, 91, sans changer une ligne.
+
+- **Les bonnes conditions :** build de prod (`npm run build && npm run preview`), navigation privée (les
+  extensions injectent du JS et Lighthouse le compte), plusieurs passages en gardant la médiane, et le même
+  outil avant et après. Lighthouse en ligne de commande et le panneau DevTools ne donnent pas les mêmes
+  valeurs absolues.
+- **Lire les métriques, pas le score :** le score agrège FCP, LCP, TBT, CLS et Speed Index avec des
+  pondérations ; c'est la métrique qui bouge qui dit ce qu'une optimisation a changé.
+- **La page blanche :** l'option « Clear storage » vide le stockage et désinscrit les service workers avant
+  l'audit. Une application qui attend un service worker avant de s'afficher (MSW ici) part donc à froid, et la
+  session est perdue. Si la page reste blanche dans un navigateur neuf aussi, c'est un bug à chercher dans la
+  console ; sinon, c'est l'état du profil (extension, service worker bloqué, onglet Network en « Offline »).
+- **Labo et terrain :** Lighthouse simule un téléphone. Les vrais utilisateurs se mesurent avec les Web Vitals
+  (bibliothèque `web-vitals`, rapport CrUX de Chrome).
+
+**Lien avec Benefy :** `docs/ARCHITECTURE.md` § 7 ; `src/main.tsx` attend `worker.start()` avant de rendre.
+
+---
+
+## 32. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -643,7 +715,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 30. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 33. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
@@ -657,7 +729,7 @@ se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confian
 
 ---
 
-## 31. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
+## 34. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
 
 **Réponse courte :** avec deux outils de dev. **React DevTools** (extension du navigateur) pour l'arbre des
 composants et les rendus, et les **React Query Devtools** pour le cache des données serveur. Je mesure avant
@@ -679,7 +751,7 @@ d'optimiser : pas de `memo` sans un enregistrement du Profiler qui montre un pro
 
 ---
 
-## 32. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
+## 35. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
 
 **Réponse courte :** les routes de l'API sont écrites une fois (`src/mocks/handlers.ts`, données dans `data.ts`), puis
 branchées de deux façons : par un **service worker** dans le navigateur (`browser.ts`, démarré par `main.tsx` si
@@ -691,7 +763,7 @@ par `src/test/setup.ts`). Le code de l'application appelle le vrai `fetch` dans 
 - **Un cas par test :** `server.use(http.post(..., () => HttpResponse.json(..., { status: 500 })))` surcharge une
   route pour un seul test ; `resetHandlers()` et `resetMockData()` remettent tout à zéro après.
 - **Strict en test :** `onUnhandledRequest: 'error'` fait échouer un test qui appelle une route non mockée.
-- **Limites :** le service worker exige HTTPS ou `localhost` (question 29) ; Storybook n'est pas branché sur MSW
+- **Limites :** le service worker exige HTTPS ou `localhost` (question 32) ; Storybook n'est pas branché sur MSW
   (`msw-storybook-addon` le permettrait) ; les mocks peuvent diverger du vrai backend, d'où les schémas zod partagés.
 
 **Lien avec Benefy :** `src/mocks/`, `src/main.tsx`, `src/test/setup.ts`, `playwright.config.ts` (build + preview).

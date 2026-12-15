@@ -136,9 +136,14 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 ### PERF-1 🟡 Code splitting
 **AO :** optimisation des performances
 
-- [ ] `lazy()` + `Suspense` sur Explorer et Opérations (voir le TODO dans `app/routes.tsx`)
-- [ ] Mesurer avant/après : `npx vite build` (taille des chunks) + Lighthouse
-- [ ] Analyser le bundle (`rollup-plugin-visualizer`)
+- [x] `lazy()` + `Suspense` sur Explorer et Opérations (voir le TODO dans `app/routes.tsx`)
+      (`route.lazy` de React Router sur toutes les pages connectées, Accueil compris, préchargé au premier
+      focus du formulaire de connexion ; Login et Layout restent dans le chunk principal)
+- [x] Mesurer avant/après : `npx vite build` (taille des chunks) + Lighthouse
+      (`/login` : JS au démarrage 187 → 166 Ko gzip, TBT 250 → 170 ms, score 88 → 90, FCP +0,1 s ;
+      cf. `docs/ARCHITECTURE.md` § 7)
+- [x] Analyser le bundle (`rollup-plugin-visualizer`)
+      (`npm run analyze` ; le chunk « States » est en fait React Router, « types » est zod)
 
 ### PERF-2 🔴 Virtualisation
 - [ ] Passer les mocks à 5 000 commerçants

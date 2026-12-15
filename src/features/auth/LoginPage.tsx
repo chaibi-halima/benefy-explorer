@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '@/api/client';
+import { loadWalletPage } from '@/features/wallet/loadWalletPage';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
 import { useAuthStore } from './authStore';
@@ -32,7 +33,15 @@ export function LoginPage() {
 
   return (
     <main className={styles.page}>
-      <form className={styles.card} onSubmit={handleSubmit} noValidate aria-describedby="login-hint">
+      <form
+        className={styles.card}
+        onSubmit={handleSubmit}
+        // Précharge l'accueil pendant la saisie (PERF-1) : le chunk est là quand la connexion aboutit.
+        // `onFocus` remonte depuis les champs ; les appels suivants ne coûtent rien, import() est mis en cache.
+        onFocus={() => void loadWalletPage()}
+        noValidate
+        aria-describedby="login-hint"
+      >
         <h1 className={styles.title}>Benefy</h1>
         <p id="login-hint" className={styles.hint}>
           Compte de démo : <code>camille@demo.fr</code> / <code>demo1234</code>
