@@ -127,16 +127,30 @@ pour une erreur (WCAG 2.2.1).*
 **28. « Que faites-vous des fichiers qui faussent la mesure de couverture ? »**
 *Pistes : stories testées ailleurs, code de composition, artefacts de source maps, seuil par dossier, `istanbul ignore`.*
 
+## PERF-1 : code splitting
+
+**29. « `React.lazy` + `Suspense` ou la propriété `lazy` des routes : lequel choisissez-vous ? »**
+*Pistes : data router ou non, ancienne page affichée pendant le chargement, chunk en échec et `errorElement`,
+exports nommés, fallback de première visite, cascade code puis données.*
+
+**30. « Vous avez découpé le bundle par route, et le premier affichage n'est pas plus rapide. Pourquoi ? »**
+*Pistes : chunks partagés, ce que personne d'autre n'importe, une requête par chunk, HTTP/2, TBT contre FCP,
+préchargement, carte du bundle.*
+
+**31. « Lighthouse donne 42 en local, ou une page blanche. Que faites-vous ? »**
+*Pistes : serveur de dev ou build de prod, extensions, médiane de plusieurs passages, même outil avant et après,
+« Clear storage », données de labo et de terrain.*
+
 ## Outillage (questions posées pendant la session)
 
-**29. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**32. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**30. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**33. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*
 
-**31. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
+**34. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
 *Pistes : React DevTools (Components, Profiler, « Highlight updates »), React Query Devtools, dev ou prod.*
 
-**32. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
+**35. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
 *Pistes : `handlers.ts` partagé, service worker (dev, E2E) ou interception Node (Jest), `server.use()`, Storybook.*

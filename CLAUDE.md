@@ -8,7 +8,7 @@ si je te demande seulement de m'aider ou de relire.
 ## Commandes
 - `npm run dev` : app sur http://localhost:5173 (compte `camille@demo.fr` / `demo1234`)
 - `npm test` / `npx jest <chemin>` / `npx jest -t "<nom du test>"`
-- `npm run typecheck`, `npm run lint`, `npm run build`
+- `npm run typecheck`, `npm run lint`, `npm run build` ; `npm run analyze` : carte du bundle (`reports/bundle.html`)
 - `npm run e2e` : Playwright, projet `chromium` (build + preview sur le port 4173) ; `npm run e2e:chrome` : dans Google Chrome
 - `npx playwright test --ui` / `--headed` / `--debug` / `-g "<nom>"` ; `npx playwright show-report`
 - `npm run storybook` (http://localhost:6006, page de revue `/?path=/review/`) ; `npx storybook tools test run [--changed]` : tests des stories

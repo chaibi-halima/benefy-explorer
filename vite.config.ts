@@ -5,9 +5,16 @@ import { fileURLToPath, URL } from 'node:url';
 import path from 'node:path';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { playwright } from '@vitest/browser-playwright';
+import { visualizer } from 'rollup-plugin-visualizer';
 
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    // `npm run analyze` (PERF-1) : carte du bundle, hors de `dist/` pour ne jamais être déployée.
+    // Seulement dans ce mode : le build normal reste aussi rapide qu'avant. Toujours en dernier.
+    mode === 'analyze' &&
+      visualizer({ filename: 'reports/bundle.html', title: 'Benefy : bundle', gzipSize: true, open: true }),
+  ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -33,4 +40,4 @@ export default defineConfig({
       },
     ],
   },
-});
+}));

@@ -63,9 +63,33 @@ Lien d'évitement, `nav` / `main` / `header`, `aria-pressed` sur les chips, `rol
 de 44 px, `prefers-reduced-motion`, focus visible, contraste AA sur les gris.
 - *Question* : « Différence entre `aria-label`, `aria-labelledby` et `aria-describedby` ? »
 
-## 7. Performance (à faire, cf. PERF-1 et PERF-2)
-Pistes : code splitting par route, virtualisation des longues listes, `staleTime` adapté à chaque donnée,
-prefetch au survol, images responsives, et la mesure avant toute optimisation (Profiler, Lighthouse, Web Vitals).
+## 7. Performance
+**Code splitting par route (PERF-1).** Les pages connectées ont chacune leur chunk, chargé par la propriété
+`lazy` des routes (`app/routes.tsx`) ; Login et Layout restent dans le chunk principal. L'accueil est
+**préchargé** dès le premier focus dans le formulaire de connexion (`loadWalletPage`, partagé par la route et
+la page de connexion). Une arrivée directe sur une page affiche « Chargement de la page… » dans le Layout
+(`hydrateFallbackElement`) ; un chunk qui ne se télécharge pas affiche `RouteErrorPage` sans casser le reste
+de l'application.
+
+| `/login`, build de prod (Lighthouse 13 en CLI, mobile, médiane de 3) | Avant | Après |
+|---|---|---|
+| JS au démarrage (gzip, `vite build`) | 187 Ko, un seul chunk | 166 Ko (−21 Ko), chunk principal 100 Ko |
+| Score Performance | 88 | 90 |
+| Total Blocking Time | 250 ms | 170 ms (−32 %) |
+| FCP / LCP | 0,8 s | 0,9 s (une requête de plus par chunk partagé) |
+
+- *Pourquoi `route.lazy` plutôt que `React.lazy` + `Suspense`* : le router attend le chunk avant de changer de
+  page (l'ancienne reste affichée, pas de flash de loader), un échec de chargement va dans l'`errorElement`, et
+  les exports nommés suffisent (`React.lazy` exige un export par défaut).
+- *Limite* : un `import()` ne retire du bundle que ce que personne d'autre n'importe. Les bibliothèques
+  communes restent au démarrage : react-dom, React Router, React Query, zod (schémas de l'API) et Redux
+  Toolkit (le store d'Explorer est créé dans `App`, cf. [ADR 001](adr/001-state.md)). Pistes non faites :
+  `zod/mini`, injection des reducers à la demande (`combineSlices().inject()`).
+- *Mesurer* : `npm run analyze` ouvre la carte du bundle (`reports/bundle.html`, non commité). Lighthouse se
+  lance sur le **build de prod** (`npm run build && npm run preview`), en fenêtre privée (sans extensions),
+  et on compare la médiane de plusieurs passages, mesurés avec le même outil. Sur le serveur de dev, le score
+  tombe à 42 : code non minifié, un fichier par module.
+- Reste à faire (PERF-2) : virtualisation des longues listes, et vérifier l'effet *mesuré* de `memo`.
 
 ## 8. Industrialisation
 - **Docker** multi-stage : build Node, puis image nginx (environ 25 Mo) avec fallback SPA et cache long sur `/assets`.

@@ -134,8 +134,9 @@ On réévaluera si l'état client grossit nettement, ou si plusieurs équipes do
   revenir à un singleton.
 - Premier import `features/ → app/` (les hooks typés de `app/store.ts`) : c'est l'organisation recommandée
   par RTK, sans cycle puisque le slice n'importe pas `app/`.
-- +8,2 Ko gzip chargés sur toutes les pages tant qu'il n'y a pas de code splitting (PERF-1), et +18,9 Ko de
-  plus avec RTK Query (bonus).
+- +8,2 Ko gzip chargés sur toutes les pages, et +18,9 Ko de plus avec RTK Query (bonus). Le code splitting
+  par route (PERF-1) n'y change rien : le store est créé dans `App`, et il importe le slice et l'API
+  d'Explorer. Il faudrait injecter les reducers à la demande (`combineSlices().inject()`).
 - Les devtools de RTK sont actifs en production par défaut : n'importe qui avec l'extension pourrait lire
   l'état et rejouer des actions. Benefy inverse ce défaut : `makeStore({ devTools })` vaut `false` sauf si
   on le demande, et `main.tsx` (seul fichier qui lit `import.meta.env`) passe `import.meta.env.DEV` à `App`.
