@@ -626,7 +626,84 @@ chiffre.
 
 ---
 
-## 29. « `React.lazy` + `Suspense` ou la propriété `lazy` des routes : lequel choisissez-vous ? »
+## 29. « Redux Toolkit, Zustand ou React Query : comment choisissez-vous ? »
+
+**Réponse courte :** je sépare d'abord l'état **serveur** de l'état **client**. L'état serveur va dans React
+Query : cache, refetch, déduplication, états de chargement. Pour l'état client qui reste, souvent petit,
+Zustand par défaut ; Redux Toolkit quand plusieurs équipes écrivent dans un état volumineux et ont besoin de
+conventions imposées et de traçabilité. La performance ne départage pas les deux : je l'ai mesuré.
+
+- **La mesure :** même scénario au Profiler sur Explorer en Zustand puis en RTK (saisie, chip, favoris) :
+  exactement le même nombre de rendus. Les deux reposent sur `useSyncExternalStore` et comparent le résultat
+  du sélecteur avec `===`. Le piège est le même aussi : un sélecteur qui renvoie un nouvel objet fait re-rendre
+  à chaque action (`useShallow` côté Zustand, un sélecteur par champ côté Redux).
+- **Ce que coûte RTK :** +8,2 Ko gzip mesurés, et de la plomberie (`configureStore`, `<Provider>`, hooks
+  typés, `dispatch(action())`).
+- **Ce qu'il apporte :** actions nommées et reducers purs (testés sans React), devtools avec historique et
+  time-travel, middlewares (journalisation, audit). Utile pour cadrer une grosse équipe, superflu pour cinq
+  filtres.
+- **Zustand gagne** quand il faut lire l'état hors de React (`useAuthStore.getState()` dans le client API ou
+  dans `QueryCache.onError`), et quand on veut le moins de code possible.
+- **Context seul** pour une valeur qui change rarement (thème, langue) : sans sélecteur, tous les consommateurs
+  re-rendent à chaque changement.
+- **Ne jamais** mettre des données serveur dans Redux ou Zustand : on réécrirait à la main cache, invalidation
+  et états de chargement.
+
+**Lien avec Benefy :** `docs/adr/001-state.md` (mesures, décision : Zustand par défaut, RTK limité à Explorer),
+`src/features/explorer/explorerSlice.ts`, `src/app/store.ts`.
+
+---
+
+## 30. « Pourquoi une fabrique `makeStore(preloadedState)` plutôt qu'un store exporté une fois pour toutes ? »
+
+**Réponse courte :** pour que chaque test, et chaque requête en rendu serveur, ait **son propre store**. Avec un
+singleton, l'état d'un test fuit dans le suivant si on oublie un `reset()` ; avec une fabrique, un store neuf
+est créé à chaque rendu, et `preloadedState` permet de partir directement de l'état voulu.
+
+- **Tests :** `renderApp` crée un store neuf ; le `reset()` du `beforeEach` d'Explorer a disparu.
+  `preloadedState` permet de partir d'un état donné (par exemple « Favoris uniquement » déjà actif) sans
+  rejouer les clics ; dans Benefy, seul `store.test.ts` s'en sert pour l'instant.
+- **Rendu serveur :** un module est partagé par toutes les requêtes du serveur Node ; un store singleton
+  mélangerait l'état de deux utilisateurs. C'est pour ça que la doc de Redux (et celle de Next.js) recommande
+  la fabrique.
+- **Configuration :** la fabrique reçoit aussi des options. Benefy passe `devTools`, `false` par défaut, `true`
+  seulement en dev (fourni par `main.tsx`) : `configureStore` les active sinon **aussi en production**.
+- **Ce qu'on perd :** l'accès hors de React. Sans singleton, `store.getState()` n'est possible qu'avec
+  l'instance, à transmettre explicitement. C'est pourquoi `authStore` et `toastStore`, lus dans `apiFetch` et
+  `QueryCache.onError`, restent sous Zustand.
+- **Pas réservé à Redux :** Zustand fait pareil avec `createStore` (`zustand/vanilla`) et un Context.
+
+**Lien avec Benefy :** `makeStore` dans `src/app/store.ts`, `src/test/render.tsx`, `src/app/store.test.ts`
+(devtools non branchés par défaut).
+
+---
+
+## 31. « Vous avez remplacé React Query par RTK Query sur une page. Qu'en retenez-vous ? »
+
+**Réponse courte :** RTK Query est cohérent et bien typé, mais dans une application déjà sous React Query il
+**double** la configuration transverse (401, retry, devtools, cache) sans rien apporter. Il se justifie dans
+une application déjà sous Redux, pour n'avoir qu'un seul outil.
+
+- **Brancher sur l'existant :** un `baseQuery` maison qui appelle `apiFetch` garde la base URL, le token,
+  l'annulation et la validation zod. `fetchBaseQuery` les aurait réécrits.
+- **Erreurs sérialisables :** RTK Query range l'erreur dans l'état Redux. Une instance d'`ApiError` n'y a pas
+  sa place : elle devient un objet `{ status, code, message }`, et la page teste `isApiErrorPayload(error)`
+  au lieu d'`instanceof`.
+- **Deux endroits au lieu d'un :** la 401 était traitée une seule fois dans `QueryCache.onError` ; il a fallu un
+  middleware Redux en plus. Les nouvelles tentatives sur 5xx n'existent pas par défaut dans RTK Query : écart
+  noté dans l'ADR, pas corrigé.
+- **Ce qui est agréable :** hooks générés (`useGetMerchantQuery`), clés de cache dérivées de l'endpoint (pas de
+  factory à écrire), `usePrefetch` avec `ifOlderThan`.
+- **Les tests :** les tests de la page n'ont pas bougé. Seuls ceux du préchargement lisaient le cache de React
+  Query ; ils observent maintenant les requêtes reçues par MSW, ce qui les rend indépendants de la bibliothèque.
+- **Coût :** +18,9 Ko gzip, React Query restant chargé pour le reste de l'application.
+
+**Lien avec Benefy :** `src/features/explorer/merchantsApi.ts`, `src/api/rtkBaseQuery.ts`, middleware
+`logoutOnUnauthorized` dans `src/app/store.ts`, section « Bonus » de `docs/adr/001-state.md`.
+
+---
+
+## 32. « `React.lazy` + `Suspense` ou la propriété `lazy` des routes : lequel choisissez-vous ? »
 
 **Réponse courte :** avec un *data router* (`createBrowserRouter`), la propriété `lazy` de la route. Le router
 télécharge le chunk **avant** de changer de page : l'ancienne reste affichée, sans flash de loader, et un
@@ -653,7 +730,7 @@ pas une page (une modale lourde, un graphique), `React.lazy` + `Suspense`.
 
 ---
 
-## 30. « Vous avez découpé le bundle par route, et le premier affichage n'est pas plus rapide. Pourquoi ? »
+## 33. « Vous avez découpé le bundle par route, et le premier affichage n'est pas plus rapide. Pourquoi ? »
 
 **Réponse courte :** un `import()` ne sort du bundle initial que le code que **personne d'autre n'importe**. Les
 pages sont petites ; ce qui pèse, ce sont les bibliothèques partagées (React, router, cache de requêtes,
@@ -675,7 +752,7 @@ surtout sur le temps d'exécution (TBT), et il grandit avec l'application.
 
 ---
 
-## 31. « Lighthouse donne 42 en local, ou une page blanche. Que faites-vous ? »
+## 34. « Lighthouse donne 42 en local, ou une page blanche. Que faites-vous ? »
 
 **Réponse courte :** je vérifie d'abord les **conditions de mesure** avant de toucher au code. Sur le serveur de
 dev, Benefy obtenait 42 (10 Mo de JS non minifié, un fichier par module) ; sur le build de prod, en fenêtre
@@ -698,7 +775,7 @@ privée, 91, sans changer une ligne.
 
 ---
 
-## 32. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 35. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -715,7 +792,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 33. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 36. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
@@ -729,7 +806,7 @@ se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confian
 
 ---
 
-## 34. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
+## 37. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
 
 **Réponse courte :** avec deux outils de dev. **React DevTools** (extension du navigateur) pour l'arbre des
 composants et les rendus, et les **React Query Devtools** pour le cache des données serveur. Je mesure avant
@@ -751,7 +828,7 @@ d'optimiser : pas de `memo` sans un enregistrement du Profiler qui montre un pro
 
 ---
 
-## 35. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
+## 38. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
 
 **Réponse courte :** les routes de l'API sont écrites une fois (`src/mocks/handlers.ts`, données dans `data.ts`), puis
 branchées de deux façons : par un **service worker** dans le navigateur (`browser.ts`, démarré par `main.tsx` si
@@ -763,7 +840,7 @@ par `src/test/setup.ts`). Le code de l'application appelle le vrai `fetch` dans 
 - **Un cas par test :** `server.use(http.post(..., () => HttpResponse.json(..., { status: 500 })))` surcharge une
   route pour un seul test ; `resetHandlers()` et `resetMockData()` remettent tout à zéro après.
 - **Strict en test :** `onUnhandledRequest: 'error'` fait échouer un test qui appelle une route non mockée.
-- **Limites :** le service worker exige HTTPS ou `localhost` (question 32) ; Storybook n'est pas branché sur MSW
+- **Limites :** le service worker exige HTTPS ou `localhost` (question 35) ; Storybook n'est pas branché sur MSW
   (`msw-storybook-addon` le permettrait) ; les mocks peuvent diverger du vrai backend, d'où les schémas zod partagés.
 
 **Lien avec Benefy :** `src/mocks/`, `src/main.tsx`, `src/test/setup.ts`, `playwright.config.ts` (build + preview).

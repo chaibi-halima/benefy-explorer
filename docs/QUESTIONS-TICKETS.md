@@ -127,30 +127,45 @@ pour une erreur (WCAG 2.2.1).*
 **28. « Que faites-vous des fichiers qui faussent la mesure de couverture ? »**
 *Pistes : stories testées ailleurs, code de composition, artefacts de source maps, seuil par dossier, `istanbul ignore`.*
 
+## ARCH-1 : migrer un store vers Redux Toolkit
+
+**29. « Redux Toolkit, Zustand ou React Query : comment choisissez-vous ? »**
+*Pistes : état serveur ou état client, ce qu'il reste d'état client une fois React Query en place, nombre
+d'équipes, conventions imposées, devtools, accès hors de React, poids mesuré, rendus identiques au Profiler.*
+
+**30. « Pourquoi une fabrique `makeStore(preloadedState)` plutôt qu'un store exporté une fois pour
+toutes ? »**
+*Pistes : un store neuf par test, `reset()` oublié, état de départ choisi, rendu serveur (une requête = un
+store), ce qu'on perd : `getState()` hors de React.*
+
+**31. « Vous avez remplacé React Query par RTK Query sur une page. Qu'en retenez-vous ? »**
+*Pistes : `baseQuery` branché sur le client existant, erreurs sérialisables, 401 et retry traités à deux
+endroits, tests qui observent le réseau plutôt que le cache, quand RTK Query se justifie.*
+
 ## PERF-1 : code splitting
 
-**29. « `React.lazy` + `Suspense` ou la propriété `lazy` des routes : lequel choisissez-vous ? »**
+**32. « `React.lazy` + `Suspense` ou la propriété `lazy` des routes : lequel choisissez-vous ? »**
 *Pistes : data router ou non, ancienne page affichée pendant le chargement, chunk en échec et `errorElement`,
 exports nommés, fallback de première visite, cascade code puis données.*
 
-**30. « Vous avez découpé le bundle par route, et le premier affichage n'est pas plus rapide. Pourquoi ? »**
+**33. « Vous avez découpé le bundle par route, et le premier affichage n'est pas plus rapide. Pourquoi ? »**
 *Pistes : chunks partagés, ce que personne d'autre n'importe, une requête par chunk, HTTP/2, TBT contre FCP,
 préchargement, carte du bundle.*
 
-**31. « Lighthouse donne 42 en local, ou une page blanche. Que faites-vous ? »**
+**34. « Lighthouse donne 42 en local, ou une page blanche. Que faites-vous ? »**
 *Pistes : serveur de dev ou build de prod, extensions, médiane de plusieurs passages, même outil avant et après,
 « Clear storage », données de labo et de terrain.*
 
 ## Outillage (questions posées pendant la session)
 
-**32. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**35. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**33. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**36. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*
 
-**34. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
+**37. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
 *Pistes : React DevTools (Components, Profiler, « Highlight updates »), React Query Devtools, dev ou prod.*
 
-**35. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
+**38. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
 *Pistes : `handlers.ts` partagé, service worker (dev, E2E) ou interception Node (Jest), `server.use()`, Storybook.*
