@@ -116,6 +116,24 @@ describe('Explorer', () => {
       expect(screen.getByRole('article', { name: 'Le Petit Bistrot' })).toBeInTheDocument();
     });
 
+    // cible : le filtre qui reste actif (et pas « Réinitialiser », qui effacerait aussi les favoris)
+    it('replace le focus sur « Favoris uniquement » après « Effacer les autres filtres »', async () => {
+      const user = userEvent.setup();
+      renderApp('/explorer');
+      await screen.findByText('23 résultats');
+      await user.click(screen.getByRole('button', { name: 'Ajouter Le Petit Bistrot aux favoris' }));
+      await user.click(screen.getByRole('button', { name: 'Favoris uniquement' }));
+      await user.click(screen.getByRole('button', { name: 'Boulangeries' }));
+
+      const clear = await screen.findByRole('button', { name: 'Effacer les autres filtres' });
+      clear.focus();
+      await user.keyboard('{Enter}');
+
+      expect(await screen.findByText('1 résultat')).toBeInTheDocument();
+      expect(clear).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Favoris uniquement' })).toHaveFocus();
+    });
+
     it('affiche l’état vide des favoris quand les favoris enregistrés n’existent plus', async () => {
       useFavoritesStore.setState({ ids: ['commercant-supprime'] });
       const user = userEvent.setup();
@@ -183,5 +201,19 @@ describe('Explorer', () => {
     renderApp('/explorer');
     await user.type(await screen.findByRole('searchbox'), 'zzzz');
     expect(await screen.findByText('Aucun commerçant trouvé')).toBeInTheDocument();
+  });
+
+  it('replace le focus sur « Réinitialiser » quand « Effacer les filtres » disparaît', async () => {
+    const user = userEvent.setup();
+    renderApp('/explorer');
+    await user.type(await screen.findByRole('searchbox'), 'zzzz');
+
+    const clear = await screen.findByRole('button', { name: 'Effacer les filtres' });
+    clear.focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('23 résultats')).toBeInTheDocument();
+    expect(clear).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Réinitialiser' })).toHaveFocus();
   });
 });

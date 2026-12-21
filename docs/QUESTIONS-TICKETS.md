@@ -186,16 +186,30 @@ d'Explorer, filtre invalide = pas de filtre.*
 *Pistes : vérifier avant de corriger, test qui reproduit d'abord, ticket existant ou nouveau, même défaut
 ailleurs (Explorer → TX-3), ce que la revue a vu et pas les tests.*
 
+## TX-3 : focus perdu après « Effacer les filtres » dans Explorer
+
+**41. « Une action efface une partie des filtres et en garde une autre. Où mettez-vous le focus ? »**
+*Pistes : le contrôle qui décrit ce qui reste, ce que ferait un second appui sur Entrée, `aria-pressed`
+annoncé, cohérence ou cas par cas.*
+
+**42. « Le même correctif s'applique à deux pages. Vous factorisez, ou vous le recopiez ? »**
+*Pistes : deux occurrences et des cibles différentes, règle de trois, un hook `useFocusAfter` qui cache
+l'intention, duplication ou mauvaise abstraction.*
+
+**43. « Votre capture d'écran montre une chip encore active après la réinitialisation. Bug ou artefact ? »**
+*Pistes : `:hover` laissé par la souris de l'outil, vérifier l'état accessible (`aria-pressed`) plutôt que la
+couleur, déplacer la souris avant la capture.*
+
 ## Outillage (questions posées pendant la session)
 
-**41. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**44. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**42. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**45. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*
 
-**43. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
+**46. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
 *Pistes : React DevTools (Components, Profiler, « Highlight updates »), React Query Devtools, dev ou prod.*
 
-**44. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
+**47. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
 *Pistes : `handlers.ts` partagé, service worker (dev, E2E) ou interception Node (Jest), `server.use()`, Storybook.*

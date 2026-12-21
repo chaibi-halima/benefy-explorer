@@ -227,8 +227,10 @@ Tickets nés en utilisant l'application, pas de l'appel d'offre.
 > d'Explorer, « Effacer les filtres » et « Effacer les autres filtres » disparaissent avec la liste vide, et le
 > focus clavier repart sur `body`.
 
-- [ ] Test : après le clic, le focus est sur « Réinitialiser » (au clavier, la liste revenue)
-- [ ] Replacer le focus sur « Réinitialiser » dans les deux boutons de l'état vide
+- [x] Tests : après le clic au clavier, la liste revient et le focus est sur la bonne cible
+- [x] « Effacer les filtres » → focus sur « Réinitialiser » (même action, toujours affiché)
+- [x] « Effacer les autres filtres » → focus sur la chip « Favoris uniquement »
+      (le filtre qui reste actif ; « Réinitialiser » effacerait aussi les favoris au second appui)
 
 ---
 
