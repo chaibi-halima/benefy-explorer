@@ -859,8 +859,8 @@ React démonte le bouton. Un effet n'est utile que si la cible n'existe pas enco
 - **Le test :** `expect(clear).not.toBeInTheDocument()` puis `expect(reset).toHaveFocus()` ; sans correctif, le
   focus reçu est `body`.
 
-**Lien avec Benefy :** `clearFromEmptyState` dans `src/features/transactions/TransactionsPage.tsx` ; le même
-défaut reste dans Explorer (ticket TX-3).
+**Lien avec Benefy :** `clearFromEmptyState` dans `src/features/transactions/TransactionsPage.tsx` ; même
+correctif dans Explorer en TX-3 (`clearAllFromEmptyState`, `clearOtherFiltersFromEmptyState`).
 
 ---
 
@@ -908,7 +908,69 @@ la PR mergée : on corrige vers l'avant.
 
 ---
 
-## 41. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 41. « Une action efface une partie des filtres et en garde une autre. Où mettez-vous le focus ? »
+
+**Réponse courte :** sur le contrôle qui décrit **ce qui reste**. L'utilisateur entend alors l'état de la liste
+(« Favoris uniquement, bouton bascule, enfoncé »), et un second appui sur Entrée ne détruit pas ce qu'il vient de
+choisir de garder.
+
+- **Le cas Benefy :** « Effacer les autres filtres » vide la recherche, la catégorie et l'avantage, mais garde
+  « Favoris uniquement ». Si le focus allait sur « Réinitialiser », un second appui effacerait aussi les favoris :
+  l'inverse de l'intention.
+- **Ce que ça annonce :** une chip a `aria-pressed` ; le lecteur d'écran dit qu'elle est enfoncée. C'est la
+  confirmation que l'action a gardé le bon filtre, sans message supplémentaire.
+- **Cohérence ou cas par cas :** la règle commune est « un contrôle toujours affiché, lié à l'action ». Pour
+  « Effacer les filtres », c'est « Réinitialiser » (même action) ; pour « Effacer les autres filtres », la bascule
+  des favoris. Même règle, cibles différentes.
+- **Réutilisation :** la chip était déjà la cible de repli quand on retire le dernier favori (`favoritesToggleRef`) :
+  pas de nouvelle `ref`.
+
+**Lien avec Benefy :** `clearOtherFiltersFromEmptyState` dans `src/features/explorer/ExplorerPage.tsx`, et son test
+« replace le focus sur « Favoris uniquement » après « Effacer les autres filtres » ».
+
+---
+
+## 42. « Le même correctif s'applique à deux pages. Vous factorisez, ou vous le recopiez ? »
+
+**Réponse courte :** à deux occurrences, je recopie, et je factorise à la troisième si la forme se confirme. Ici le
+« correctif » tient en deux lignes (`action(); ref.current?.focus();`) et les cibles diffèrent : une abstraction
+cacherait l'intention sans rien économiser.
+
+- **Ce qui se répète vraiment :** une idée (« donner le focus à un élément stable avant que le bouton
+  disparaisse »), pas du code. Le commentaire qui explique l'idée est plus utile qu'un hook.
+- **Le risque de factoriser trop tôt :** un `useFocusAfter(action, targetRef)` ou un `EmptyStateAction` générique
+  devrait gérer les deux cibles d'Explorer, puis le prochain cas particulier, avec des options : c'est la
+  « mauvaise abstraction », plus coûteuse qu'un peu de duplication.
+- **Quand factoriser :** quand le même bloc revient une troisième fois **à l'identique**, ou quand une règle doit
+  être garantie partout (par exemple un `EmptyState` qui exigerait une cible de focus pour son bouton).
+- **Ce qui protège sans factoriser :** les tests. Chaque page a son test de focus ; une régression est vue, même
+  sans code partagé.
+
+**Lien avec Benefy :** `clearFromEmptyState` (page Opérations) et `clearAllFromEmptyState` /
+`clearOtherFiltersFromEmptyState` (Explorer).
+
+---
+
+## 43. « Votre capture d'écran montre une chip encore active après la réinitialisation. Bug ou artefact ? »
+
+**Réponse courte :** je vérifie l'**état**, pas la couleur. `aria-pressed` valait `false` : la chip était seulement
+survolée, parce que la souris de Playwright était restée dessus après le clic. Une fois la souris déplacée, la
+capture était juste.
+
+- **Pourquoi c'est trompeur :** l'état `:hover` d'une chip a un fond proche de l'état actif. Un outil
+  d'automatisation clique au centre de l'élément et laisse la souris à cet endroit.
+- **La bonne vérification :** l'attribut accessible (`aria-pressed`), ou un test (`toHaveAttribute('aria-pressed',
+  'false')` existe déjà dans le test « Effacer les autres filtres »). La couleur n'est qu'une conséquence.
+- **Pour des captures fiables :** `page.mouse.move(0, 0)` avant `screenshot()` ; dans les tests visuels, désactiver
+  les animations et attendre la fin du chargement.
+- **Le réflexe inverse aussi :** ne pas conclure « pas de bug » sans vérifier. Ici la vérification a pris une
+  ligne.
+
+**Lien avec Benefy :** vérification au navigateur de TX-3 (captures dans `.playwright-mcp/`, non commitées).
+
+---
+
+## 44. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -925,7 +987,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 42. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 45. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
@@ -939,7 +1001,7 @@ se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confian
 
 ---
 
-## 43. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
+## 46. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
 
 **Réponse courte :** avec deux outils de dev. **React DevTools** (extension du navigateur) pour l'arbre des
 composants et les rendus, et les **React Query Devtools** pour le cache des données serveur. Je mesure avant
@@ -961,7 +1023,7 @@ d'optimiser : pas de `memo` sans un enregistrement du Profiler qui montre un pro
 
 ---
 
-## 44. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
+## 47. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
 
 **Réponse courte :** les routes de l'API sont écrites une fois (`src/mocks/handlers.ts`, données dans `data.ts`), puis
 branchées de deux façons : par un **service worker** dans le navigateur (`browser.ts`, démarré par `main.tsx` si
@@ -973,7 +1035,7 @@ par `src/test/setup.ts`). Le code de l'application appelle le vrai `fetch` dans 
 - **Un cas par test :** `server.use(http.post(..., () => HttpResponse.json(..., { status: 500 })))` surcharge une
   route pour un seul test ; `resetHandlers()` et `resetMockData()` remettent tout à zéro après.
 - **Strict en test :** `onUnhandledRequest: 'error'` fait échouer un test qui appelle une route non mockée.
-- **Limites :** le service worker exige HTTPS ou `localhost` (question 41) ; Storybook n'est pas branché sur MSW
+- **Limites :** le service worker exige HTTPS ou `localhost` (question 44) ; Storybook n'est pas branché sur MSW
   (`msw-storybook-addon` le permettrait) ; les mocks peuvent diverger du vrai backend, d'où les schémas zod partagés.
 
 **Lien avec Benefy :** `src/mocks/`, `src/main.tsx`, `src/test/setup.ts`, `playwright.config.ts` (build + preview).

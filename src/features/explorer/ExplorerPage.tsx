@@ -72,17 +72,31 @@ export function ExplorerPage() {
     (next ?? favoritesToggleRef.current)?.focus();
   }, [merchants]);
 
+  // Les boutons de l'état vide disparaissent avec la liste vide : on donne le focus à un contrôle
+  // toujours affiché AVANT (dans le clic, pas dans un effet), sinon il repartirait sur <body>.
+  // « Effacer les autres filtres » garde les favoris : focus sur leur bascule, pas sur « Réinitialiser »,
+  // qui les effacerait au second appui.
+  const resetRef = useRef<HTMLButtonElement>(null);
+  const clearAllFromEmptyState = () => {
+    dispatch(reset());
+    resetRef.current?.focus();
+  };
+  const clearOtherFiltersFromEmptyState = () => {
+    dispatch(clearFilters());
+    favoritesToggleRef.current?.focus();
+  };
+
   // Liste vide : trois situations, trois messages
   const hasOtherFilters = Boolean(debouncedQ.trim() || category || benefit);
   const emptyState = !favoritesOnly ? (
     <EmptyState title="Aucun commerçant trouvé">
-      <Button variant="secondary" onClick={() => dispatch(reset())}>
+      <Button variant="secondary" onClick={clearAllFromEmptyState}>
         Effacer les filtres
       </Button>
     </EmptyState>
   ) : hasOtherFilters ? (
     <EmptyState title="Aucun favori ne correspond à ces filtres">
-      <Button variant="secondary" onClick={() => dispatch(clearFilters())}>
+      <Button variant="secondary" onClick={clearOtherFiltersFromEmptyState}>
         Effacer les autres filtres
       </Button>
     </EmptyState>
@@ -131,7 +145,7 @@ export function ExplorerPage() {
         <Chip ref={favoritesToggleRef} pressed={favoritesOnly} onClick={() => dispatch(setFavoritesOnly(!favoritesOnly))}>
           Favoris uniquement
         </Chip>
-        <Button variant="ghost" onClick={() => dispatch(reset())}>
+        <Button ref={resetRef} variant="ghost" onClick={() => dispatch(reset())}>
           Réinitialiser
         </Button>
       </div>
