@@ -775,7 +775,72 @@ privée, 91, sans changer une ligne.
 
 ---
 
-## 35. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 35. « Un bouton « Réinitialiser » : toujours visible, affiché seulement si un filtre est actif, ou désactivé ? »
+
+**Réponse courte :** toujours visible et toujours actif, sauf raison forte. Un bouton qui disparaît après le clic
+fait perdre le focus clavier ; un bouton désactivé est souvent sauté au clavier et peu lisible. Le cliquer sans
+filtre actif ne fait rien de grave.
+
+- **Affiché seulement si utile :** interface plus légère, mais le bouton disparaît justement au moment où on le
+  clique. Le focus repart alors en haut de la page (sur `body`) : il faut le replacer à la main, comme pour les
+  favoris d'Explorer (question 2).
+- **Désactivé :** un `<button disabled>` ne reçoit pas le focus, donc un utilisateur de lecteur d'écran qui
+  parcourt au clavier ne sait même pas qu'il existe ; et le contraste d'un bouton désactivé n'est pas exigé
+  par les WCAG, il est donc souvent illisible. Alternative : `aria-disabled="true"`, focusable, avec un
+  message qui explique pourquoi.
+- **Cohérence :** même règle et même libellé sur toutes les pages qui filtrent ; l'utilisateur cherche moins.
+- **Le bouton dans l'état vide** reste utile en plus : c'est l'endroit où le regard se pose quand rien ne
+  s'affiche.
+
+**Lien avec Benefy :** `src/features/transactions/TransactionsPage.tsx` et `src/features/explorer/ExplorerPage.tsx`
+(même schéma : `ghost` dans la barre, `secondary` dans l'état vide).
+
+---
+
+## 36. « Vos filtres sont dans l'URL. Que se passe-t-il avec un lien modifié à la main ou périmé ? »
+
+**Réponse courte :** l'URL est une **entrée utilisateur**, au même titre qu'un champ de formulaire : je la valide
+avant de m'en servir. Une valeur inconnue est ignorée (on retombe sur « Tous »), pour que l'écran et la requête
+envoyée à l'API disent la même chose.
+
+- **Le piège :** `params.get('kind') as TransactionKind` ne vérifie rien, c'est seulement une promesse faite à
+  TypeScript. Avec `?kind=remboursement`, la liste affiche « Tous » (aucune option ne correspond), mais le filtre
+  part à l'API : écran vide sans raison visible.
+- **La correction :** `transactionKindSchema.safeParse(params.get('kind'))`, et `undefined` si ça échoue. Les
+  schémas zod du contrat d'API servent déjà pour les réponses : ils servent aussi pour l'URL.
+- **Nettoyer l'URL ou pas :** la corriger avec `setSearchParams(..., { replace: true })` évite de partager un
+  lien faux, sans ajouter d'entrée à l'historique. La laisser est plus simple. Les deux se défendent, tant que
+  l'écran ne ment pas.
+- **Plus largement :** même règle pour un identifiant de route (`/explorer/:id` inconnu → page 404 dédiée), un
+  numéro de page négatif, une valeur lue dans le `localStorage`.
+
+**Lien avec Benefy :** bug trouvé pendant TX-1, noté en ticket TX-2 dans `docs/BACKLOG.md` ; schémas dans
+`src/api/types.ts`.
+
+---
+
+## 37. « Comment testez-vous un état vide que les données de test ne produisent pas ? »
+
+**Réponse courte :** je force la réponse vide avec `server.use()` pour ce seul test, plutôt que de chercher une
+combinaison de filtres qui tombe « vide par hasard » dans les données de mock.
+
+- **Pourquoi pas les données :** dans Benefy, aucune combinaison de filtres n'est vide (la plus petite donne
+  2 opérations). Et même s'il y en avait une, le test casserait au premier changement des données, sans rapport
+  avec ce qu'il vérifie.
+- **Comment :** le handler surchargé renvoie une page vide seulement si l'URL contient un filtre ; sinon il ne
+  renvoie rien et MSW passe au handler par défaut. On peut ainsi vérifier **l'aller et le retour** : liste vide,
+  clic sur « Effacer les filtres », retour des 64 opérations.
+- **Durée de vie :** `server.resetHandlers()` dans le `afterEach` global : la surcharge ne fuit pas dans le test
+  suivant.
+- **Ce qui le rend lisible :** un commentaire d'une ligne au-dessus du `server.use`, qui dit ce qui est simulé et
+  pourquoi.
+
+**Lien avec Benefy :** test « propose d'effacer les filtres quand aucune opération ne correspond » dans
+`src/features/transactions/TransactionsPage.test.tsx`.
+
+---
+
+## 38. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -792,7 +857,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 36. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 39. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
@@ -806,7 +871,7 @@ se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confian
 
 ---
 
-## 37. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
+## 40. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
 
 **Réponse courte :** avec deux outils de dev. **React DevTools** (extension du navigateur) pour l'arbre des
 composants et les rendus, et les **React Query Devtools** pour le cache des données serveur. Je mesure avant
@@ -828,7 +893,7 @@ d'optimiser : pas de `memo` sans un enregistrement du Profiler qui montre un pro
 
 ---
 
-## 38. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
+## 41. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
 
 **Réponse courte :** les routes de l'API sont écrites une fois (`src/mocks/handlers.ts`, données dans `data.ts`), puis
 branchées de deux façons : par un **service worker** dans le navigateur (`browser.ts`, démarré par `main.tsx` si
@@ -840,7 +905,7 @@ par `src/test/setup.ts`). Le code de l'application appelle le vrai `fetch` dans 
 - **Un cas par test :** `server.use(http.post(..., () => HttpResponse.json(..., { status: 500 })))` surcharge une
   route pour un seul test ; `resetHandlers()` et `resetMockData()` remettent tout à zéro après.
 - **Strict en test :** `onUnhandledRequest: 'error'` fait échouer un test qui appelle une route non mockée.
-- **Limites :** le service worker exige HTTPS ou `localhost` (question 35) ; Storybook n'est pas branché sur MSW
+- **Limites :** le service worker exige HTTPS ou `localhost` (question 38) ; Storybook n'est pas branché sur MSW
   (`msw-storybook-addon` le permettrait) ; les mocks peuvent diverger du vrai backend, d'où les schémas zod partagés.
 
 **Lien avec Benefy :** `src/mocks/`, `src/main.tsx`, `src/test/setup.ts`, `playwright.config.ts` (build + preview).

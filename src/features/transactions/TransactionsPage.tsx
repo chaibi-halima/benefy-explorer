@@ -65,6 +65,9 @@ export function TransactionsPage() {
     setParams(next);
   };
 
+  // Nouvelle entrée d'historique (comme un changement de filtre) : « précédent » ramène les filtres.
+  const resetFilters = () => setParams(new URLSearchParams());
+
   return (
     <div className={styles.page}>
       <h1>Mes opérations</h1>
@@ -84,6 +87,9 @@ export function TransactionsPage() {
           options={kindOptions}
           onValueChange={(k) => updateParam('kind', k)}
         />
+        <Button variant="ghost" onClick={resetFilters}>
+          Réinitialiser
+        </Button>
       </div>
 
       {isPending && <Loader />}
@@ -91,7 +97,13 @@ export function TransactionsPage() {
       {isError && !isFetchNextPageError && (
         <ErrorState message="Impossible de charger les opérations." onRetry={() => refetch()} />
       )}
-      {data && items.length === 0 && <EmptyState title="Aucune opération ne correspond à ces filtres" />}
+      {data && items.length === 0 && (
+        <EmptyState title="Aucune opération ne correspond à ces filtres">
+          <Button variant="secondary" onClick={resetFilters}>
+            Effacer les filtres
+          </Button>
+        </EmptyState>
+      )}
       {items.length > 0 && (
         <>
           <p className={styles.count} aria-live="polite">

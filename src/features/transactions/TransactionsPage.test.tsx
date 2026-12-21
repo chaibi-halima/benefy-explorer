@@ -79,4 +79,37 @@ describe('Page Opérations', () => {
     expect(await screen.findByText(/8 opérations/)).toBeInTheDocument();
     expect(screen.getAllByText('Chargement employeur').length).toBeGreaterThan(0);
   });
+
+  it('réinitialise les filtres et vide l’URL', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp('/transactions?kind=credit&benefit=meal');
+    await screen.findByText(/^\d+ opérations?/);
+
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser' }));
+
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(screen.getByLabelText('Type')).toHaveValue('');
+    expect(screen.getByLabelText('Avantage')).toHaveValue('');
+    expect(await screen.findByText('64 opérations · 10 affichées')).toBeInTheDocument();
+  });
+
+  it('propose d’effacer les filtres quand aucune opération ne correspond', async () => {
+    const user = userEvent.setup();
+    // liste vide dès qu'un filtre est présent ; sans filtre, le handler par défaut répond
+    server.use(
+      http.get('/api/transactions', ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        if (params.has('kind') || params.has('benefit')) {
+          return HttpResponse.json({ items: [], page: 1, pageSize: 10, total: 0 });
+        }
+      }),
+    );
+    const { router } = renderApp('/transactions?kind=credit');
+    await screen.findByText('Aucune opération ne correspond à ces filtres');
+
+    await user.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(await screen.findByText('64 opérations · 10 affichées')).toBeInTheDocument();
+  });
 });

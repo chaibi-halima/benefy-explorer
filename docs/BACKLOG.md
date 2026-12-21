@@ -190,6 +190,33 @@ En tant qu'utilisatrice, je veux mettre un commerçant en favori pour le retrouv
 
 ---
 
+## Hors sprint : retours d'usage
+Tickets nés en utilisant l'application, pas de l'appel d'offre.
+
+### TX-1 🟢 Réinitialiser les filtres des opérations
+**AO :** composants React réutilisables, accessibilité
+
+> Incohérence relevée : Explorer a un bouton « Réinitialiser », la page Opérations n'en avait pas.
+
+- [x] Bouton « Réinitialiser » toujours visible dans les filtres (comme Explorer : pas de bouton qui apparaît
+      et disparaît, le focus reste en place)
+- [x] « Effacer les filtres » dans l'état vide
+- [x] Vider l'URL avec une nouvelle entrée d'historique : « précédent » ramène les filtres
+- [x] Tests : réinitialisation (URL, listes, total) et état vide (liste vide simulée avec `server.use`)
+
+### TX-2 🟢 Valider les filtres lus dans l'URL
+**AO :** bonnes pratiques, robustesse
+
+> Bug relevé pendant TX-1 : `/transactions?kind=remboursement` affiche « Tous » dans la liste Type, mais envoie
+> le filtre invalide à l'API, d'où « Aucune opération ne correspond à ces filtres ». L'URL est lue avec un
+> `as TransactionKind`, sans vérification.
+
+- [ ] Valider `benefit` et `kind` (schémas zod de `src/api/types.ts`) ; ignorer une valeur inconnue
+- [ ] Décider : nettoyer l'URL (`replace`) ou la laisser telle quelle
+- [ ] Test : une URL invalide affiche toutes les opérations et « Tous » dans les listes
+
+---
+
 ## Definition of Done
 - Typecheck, lint et tests passent (`npm run typecheck && npm run lint && npm test`)
 - Nouveau code testé (comportement utilisateur, pas détails d'implémentation)
