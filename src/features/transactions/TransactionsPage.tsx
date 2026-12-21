@@ -1,6 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { BenefitType, TransactionKind } from '@/api/types';
+import type { z } from 'zod';
+import { benefitTypeSchema, transactionKindSchema, type BenefitType, type TransactionKind } from '@/api/types';
 import { useIntersection } from '@/shared/lib/useIntersection';
 import { Button } from '@/shared/ui/Button';
 import { benefitLabels } from '@/shared/ui/BenefitBadge';
@@ -26,10 +28,21 @@ const kindOptions: SelectOption<TransactionKind | ''>[] = [
   { value: 'credit', label: 'Chargements' },
 ];
 
+/**
+ * L'URL est une entrée utilisateur (lien modifié à la main ou périmé) : une valeur inconnue est ignorée,
+ * pour que les listes et la requête envoyée à l'API disent la même chose. L'URL n'est pas réécrite.
+ */
+function readParam<T>(schema: z.ZodType<T>, value: string | null): T | undefined {
+  const result = schema.safeParse(value);
+  return result.success ? result.data : undefined;
+}
+
 export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
-  const benefit = (params.get('benefit') as BenefitType | null) ?? undefined;
-  const kind = (params.get('kind') as TransactionKind | null) ?? undefined;
+  const benefit = readParam(benefitTypeSchema, params.get('benefit'));
+  const kind = readParam(transactionKindSchema, params.get('kind'));
+  const hasFilters = Boolean(benefit || kind);
+  const resetRef = useRef<HTMLButtonElement>(null);
 
   const {
     data,
@@ -68,6 +81,13 @@ export function TransactionsPage() {
   // Nouvelle entrée d'historique (comme un changement de filtre) : « précédent » ramène les filtres.
   const resetFilters = () => setParams(new URLSearchParams());
 
+  // Le bouton de l'état vide va disparaître avec la liste vide : on donne le focus à « Réinitialiser »
+  // (même action, toujours présent) avant, sinon le focus clavier repartirait sur <body>.
+  const clearFromEmptyState = () => {
+    resetFilters();
+    resetRef.current?.focus();
+  };
+
   return (
     <div className={styles.page}>
       <h1>Mes opérations</h1>
@@ -87,7 +107,7 @@ export function TransactionsPage() {
           options={kindOptions}
           onValueChange={(k) => updateParam('kind', k)}
         />
-        <Button variant="ghost" onClick={resetFilters}>
+        <Button ref={resetRef} variant="ghost" onClick={resetFilters}>
           Réinitialiser
         </Button>
       </div>
@@ -97,13 +117,17 @@ export function TransactionsPage() {
       {isError && !isFetchNextPageError && (
         <ErrorState message="Impossible de charger les opérations." onRetry={() => refetch()} />
       )}
-      {data && items.length === 0 && (
-        <EmptyState title="Aucune opération ne correspond à ces filtres">
-          <Button variant="secondary" onClick={resetFilters}>
-            Effacer les filtres
-          </Button>
-        </EmptyState>
-      )}
+      {data &&
+        items.length === 0 &&
+        (hasFilters ? (
+          <EmptyState title="Aucune opération ne correspond à ces filtres">
+            <Button variant="secondary" onClick={clearFromEmptyState}>
+              Effacer les filtres
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState title="Aucune opération pour l’instant" />
+        ))}
       {items.length > 0 && (
         <>
           <p className={styles.count} aria-live="polite">
