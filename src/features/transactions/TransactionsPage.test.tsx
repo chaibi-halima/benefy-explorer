@@ -112,4 +112,44 @@ describe('Page Opérations', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''));
     expect(await screen.findByText('64 opérations · 10 affichées')).toBeInTheDocument();
   });
+
+  it('replace le focus sur « Réinitialiser » quand « Effacer les filtres » disparaît', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/transactions', ({ request }) => {
+        if (new URL(request.url).searchParams.has('kind')) {
+          return HttpResponse.json({ items: [], page: 1, pageSize: 10, total: 0 });
+        }
+      }),
+    );
+    renderApp('/transactions?kind=credit');
+    const clear = await screen.findByRole('button', { name: 'Effacer les filtres' });
+    clear.focus();
+
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('64 opérations · 10 affichées')).toBeInTheDocument();
+    expect(clear).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Réinitialiser' })).toHaveFocus();
+  });
+
+  it('ignore un filtre inconnu dans l’URL (lien modifié ou périmé)', async () => {
+    renderApp('/transactions?kind=remboursement&benefit=cantine');
+
+    // la requête part sans filtre : toutes les opérations, et l'écran dit la même chose
+    expect(await screen.findByText('64 opérations · 10 affichées')).toBeInTheDocument();
+    expect(screen.getByLabelText('Type')).toHaveValue('');
+    expect(screen.getByLabelText('Avantage')).toHaveValue('');
+  });
+
+  it('sans filtre actif, la liste vide ne propose pas d’effacer les filtres', async () => {
+    server.use(
+      http.get('/api/transactions', () => HttpResponse.json({ items: [], page: 1, pageSize: 10, total: 0 })),
+    );
+    renderApp('/transactions');
+
+    expect(await screen.findByText('Aucune opération pour l’instant')).toBeInTheDocument();
+    expect(screen.queryByText('Aucune opération ne correspond à ces filtres')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Effacer les filtres' })).not.toBeInTheDocument();
+  });
 });

@@ -211,9 +211,24 @@ Tickets nés en utilisant l'application, pas de l'appel d'offre.
 > le filtre invalide à l'API, d'où « Aucune opération ne correspond à ces filtres ». L'URL est lue avec un
 > `as TransactionKind`, sans vérification.
 
-- [ ] Valider `benefit` et `kind` (schémas zod de `src/api/types.ts`) ; ignorer une valeur inconnue
-- [ ] Décider : nettoyer l'URL (`replace`) ou la laisser telle quelle
-- [ ] Test : une URL invalide affiche toutes les opérations et « Tous » dans les listes
+- [x] Valider `benefit` et `kind` (schémas zod de `src/api/types.ts`) ; ignorer une valeur inconnue
+- [x] Décider : nettoyer l'URL (`replace`) ou la laisser telle quelle
+      (décision : laissée telle quelle ; l'écran et la requête ignorent la valeur, pas d'effet qui réécrit l'URL)
+- [x] Test : une URL invalide affiche toutes les opérations et « Tous » dans les listes
+- [x] Revue de TX-1 : état vide sans filtre actif → « Aucune opération pour l'instant », sans bouton
+- [x] Revue de TX-1 : après « Effacer les filtres », le bouton disparaît ; replacer le focus au lieu de le
+      perdre sur `body`
+      (focus donné à « Réinitialiser » dans le gestionnaire de clic, avant le démontage ; `Button` accepte une `ref`)
+
+### TX-3 🟢 Focus perdu après « Effacer les filtres » dans Explorer
+**AO :** accessibilité
+
+> Même défaut que celui corrigé sur la page Opérations en TX-2 (relevé par la revue de TX-1) : dans l'état vide
+> d'Explorer, « Effacer les filtres » et « Effacer les autres filtres » disparaissent avec la liste vide, et le
+> focus clavier repart sur `body`.
+
+- [ ] Test : après le clic, le focus est sur « Réinitialiser » (au clavier, la liste revenue)
+- [ ] Replacer le focus sur « Réinitialiser » dans les deux boutons de l'état vide
 
 ---
 

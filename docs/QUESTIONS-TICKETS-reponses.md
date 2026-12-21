@@ -814,8 +814,8 @@ envoyée à l'API disent la même chose.
 - **Plus largement :** même règle pour un identifiant de route (`/explorer/:id` inconnu → page 404 dédiée), un
   numéro de page négatif, une valeur lue dans le `localStorage`.
 
-**Lien avec Benefy :** bug trouvé pendant TX-1, noté en ticket TX-2 dans `docs/BACKLOG.md` ; schémas dans
-`src/api/types.ts`.
+**Lien avec Benefy :** bug trouvé pendant TX-1, corrigé en TX-2 : `readParam` dans
+`src/features/transactions/TransactionsPage.tsx` (URL laissée telle quelle), schémas dans `src/api/types.ts`.
 
 ---
 
@@ -840,7 +840,75 @@ combinaison de filtres qui tombe « vide par hasard » dans les données de mock
 
 ---
 
-## 38. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
+## 38. « Le bouton qui a le focus va disparaître. Replacez-vous le focus dans le gestionnaire d'événement ou dans un `useEffect` ? »
+
+**Réponse courte :** dans le gestionnaire, quand c'est possible. Au moment du clic, je sais *pourquoi* le bouton
+va disparaître et où envoyer le focus ; si la cible existe déjà, je lui donne le focus tout de suite, avant que
+React démonte le bouton. Un effet n'est utile que si la cible n'existe pas encore.
+
+- **Le défaut :** quand l'élément qui a le focus est retiré du DOM, le focus retombe sur `<body>`. L'utilisateur
+  au clavier repart du lien d'évitement ; le lecteur d'écran ne dit rien.
+- **Dans le gestionnaire :** `resetFilters(); resetRef.current?.focus();`. « Réinitialiser » est toujours affiché :
+  il reçoit le focus pendant que la liste vide est encore là, puis la liste revient. Aucun état à mémoriser.
+- **Dans un effet :** il faut déduire après coup ce qui s'est passé (« la liste n'est plus vide, *et* c'est à
+  cause du bouton »), donc mémoriser une intention dans une `ref` et la consommer. C'est ce que fait Explorer
+  pour les favoris (question 2), parce que la carte voisine n'est connue qu'après la nouvelle réponse.
+- **La cible :** un élément stable, qui fait la même action ou qui continue la tâche. Ici « Réinitialiser » ; pas
+  le compteur, déjà annoncé par `aria-live` (il serait lu deux fois).
+- **React 19 :** `ref` est une prop ordinaire. `Button` la déclare (`ref?: Ref<HTMLButtonElement>`), comme `Chip`.
+- **Le test :** `expect(clear).not.toBeInTheDocument()` puis `expect(reset).toHaveFocus()` ; sans correctif, le
+  focus reçu est `body`.
+
+**Lien avec Benefy :** `clearFromEmptyState` dans `src/features/transactions/TransactionsPage.tsx` ; le même
+défaut reste dans Explorer (ticket TX-3).
+
+---
+
+## 39. « Une liste est vide. Combien de messages différents faut-il prévoir ? »
+
+**Réponse courte :** autant que de **raisons** d'être vide, parce que chaque raison appelle une action différente.
+Au minimum deux : « il n'y a rien » (pas d'action, ou une action pour créer) et « vos filtres n'ont rien
+trouvé » (effacer les filtres).
+
+- **Le bug évité :** un seul message « Aucune opération ne correspond à ces filtres » s'affichait aussi sans
+  filtre (nouveau compte), avec un bouton « Effacer les filtres » qui ne faisait rien.
+- **Benefy, page Opérations :** avec un filtre valide, « … ces filtres » et le bouton ; sinon, « Aucune opération
+  pour l'instant ».
+- **Benefy, Explorer :** trois cas : aucun résultat (« Effacer les filtres »), aucun favori qui correspond aux
+  autres filtres (« Effacer les autres filtres »), aucun favori du tout (explication, sans bouton).
+- **Filtre invalide = pas de filtre :** la condition porte sur les filtres **validés**. Avec
+  `?kind=remboursement`, aucun filtre n'est actif : sinon on proposerait d'effacer un filtre que l'écran n'affiche
+  pas.
+- **Les autres états** ne sont pas des listes vides : chargement (`Loader`), erreur (`ErrorState` avec
+  « Réessayer »). Les confondre, c'est afficher « aucune opération » pendant une panne.
+
+**Lien avec Benefy :** `hasFilters` dans `src/features/transactions/TransactionsPage.tsx`, `emptyState` dans
+`src/features/explorer/ExplorerPage.tsx`.
+
+---
+
+## 40. « Une revue de code (humaine ou IA) trouve deux bugs dans une PR déjà mergée. Que faites-vous ? »
+
+**Réponse courte :** je vérifie chaque remarque (est-ce vrai, est-ce grave ?), j'écris un test qui reproduit le
+bug, puis je corrige dans la PR la plus proche du sujet, et je cherche le même défaut ailleurs. Je ne rouvre pas
+la PR mergée : on corrige vers l'avant.
+
+- **Vérifier d'abord :** une revue, surtout automatique, peut se tromper. Ici les deux remarques étaient justes :
+  focus perdu sur `body` (scénario reproduit), message « ces filtres » sans filtre.
+- **Le test avant le correctif :** il prouve le bug (`toHaveFocus` reçoit `body`) et empêche qu'il revienne.
+- **Où corriger :** dans TX-2, parce qu'une des remarques dépendait de la validation des filtres (un filtre
+  invalide n'est pas un filtre actif). Un correctif urgent en production irait dans sa propre PR.
+- **Le même défaut ailleurs :** Explorer a le même état vide ; noté en TX-3, pour garder une PR par sujet.
+- **La leçon :** les tests de TX-1 vérifiaient l'URL et la liste, pas le focus ni le cas sans filtre. Une
+  vérification au clavier dans le navigateur ne passait pas non plus par l'état vide. La revue a regardé ce que
+  les tests ne regardaient pas : c'est complémentaire, pas redondant.
+- **Honnêteté :** la question d'entretien 35 décrivait déjà ce piège ; l'avoir écrit ne suffit pas à l'éviter.
+
+**Lien avec Benefy :** cases « Revue de TX-1 » de TX-2 et ticket TX-3 dans `docs/BACKLOG.md`.
+
+---
+
+## 41. « L'application s'affiche en blanc sur mon téléphone, via `http://<ip-du-pc>:5173`. Pourquoi ? »
 
 **Réponse courte :** le faux backend MSW fonctionne grâce à un **service worker**, et les navigateurs n'autorisent
 les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`. Sur une adresse IP en HTTP,
@@ -857,7 +925,7 @@ les service workers que dans un **contexte sécurisé** : HTTPS, ou `localhost`.
 
 ---
 
-## 39. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
+## 42. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »
 
 **Réponse courte :** Vite refuse les requêtes dont l'en-tête `Host` n'est ni `localhost` ni une adresse IP, pour
 se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confiance, par exemple
@@ -871,7 +939,7 @@ se protéger du **DNS rebinding**. `allowedHosts` ajoute des domaines de confian
 
 ---
 
-## 40. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
+## 43. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »
 
 **Réponse courte :** avec deux outils de dev. **React DevTools** (extension du navigateur) pour l'arbre des
 composants et les rendus, et les **React Query Devtools** pour le cache des données serveur. Je mesure avant
@@ -893,7 +961,7 @@ d'optimiser : pas de `memo` sans un enregistrement du Profiler qui montre un pro
 
 ---
 
-## 41. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
+## 44. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »
 
 **Réponse courte :** les routes de l'API sont écrites une fois (`src/mocks/handlers.ts`, données dans `data.ts`), puis
 branchées de deux façons : par un **service worker** dans le navigateur (`browser.ts`, démarré par `main.tsx` si
@@ -905,7 +973,7 @@ par `src/test/setup.ts`). Le code de l'application appelle le vrai `fetch` dans 
 - **Un cas par test :** `server.use(http.post(..., () => HttpResponse.json(..., { status: 500 })))` surcharge une
   route pour un seul test ; `resetHandlers()` et `resetMockData()` remettent tout à zéro après.
 - **Strict en test :** `onUnhandledRequest: 'error'` fait échouer un test qui appelle une route non mockée.
-- **Limites :** le service worker exige HTTPS ou `localhost` (question 38) ; Storybook n'est pas branché sur MSW
+- **Limites :** le service worker exige HTTPS ou `localhost` (question 41) ; Storybook n'est pas branché sur MSW
   (`msw-storybook-addon` le permettrait) ; les mocks peuvent diverger du vrai backend, d'où les schémas zod partagés.
 
 **Lien avec Benefy :** `src/mocks/`, `src/main.tsx`, `src/test/setup.ts`, `playwright.config.ts` (build + preview).

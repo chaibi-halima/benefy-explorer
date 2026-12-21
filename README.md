@@ -80,7 +80,7 @@ Le serveur de test (build + preview sur le port 4173) démarre tout seul. Sans `
   avec `npm run analyze` (voir [ARCHITECTURE.md § 7](docs/ARCHITECTURE.md#7-performance))
 - **Thème** : design tokens Sass (bleu nuit pour les actions, rouge de marque en accent), police Ubuntu
   auto-hébergée (voir [ARCHITECTURE.md § 9](docs/ARCHITECTURE.md#9-thème-visuel-et-design-tokens))
-- **Qualité** : 142 tests Jest/RTL (couverture ≈ 96 % des lignes, seuil vérifié en CI) (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
+- **Qualité** : 145 tests Jest/RTL (couverture ≈ 96 % des lignes, seuil vérifié en CI) (dont des scénarios d'erreur via `server.use`), 3 tests E2E Playwright,
   46 stories Storybook testées (interactions et accessibilité),
   ESLint + jsx-a11y, CI GitHub Actions (lint → types → tests → build → e2e → docker)
 
