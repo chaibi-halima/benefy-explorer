@@ -12,6 +12,8 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
+  // le bouton s'aligne sur le bas des listes, pas sur leur libellé
+  align-items: flex-end;
   gap: $space-4;
 }
 .filter {

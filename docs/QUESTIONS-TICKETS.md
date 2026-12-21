@@ -156,16 +156,31 @@ préchargement, carte du bundle.*
 *Pistes : serveur de dev ou build de prod, extensions, médiane de plusieurs passages, même outil avant et après,
 « Clear storage », données de labo et de terrain.*
 
+## TX-1 : réinitialiser les filtres des opérations
+
+**35. « Un bouton « Réinitialiser » : toujours visible, affiché seulement si un filtre est actif, ou
+désactivé ? »**
+*Pistes : où va le focus quand le bouton disparaît, bouton désactivé et clavier, contraste, cohérence entre les
+pages.*
+
+**36. « Vos filtres sont dans l'URL. Que se passe-t-il avec un lien modifié à la main ou périmé ? »**
+*Pistes : `as` ne vérifie rien, l'URL est une entrée utilisateur, zod, valeur ignorée ou URL nettoyée, ce que
+l'écran affiche et ce qui part à l'API.*
+
+**37. « Comment testez-vous un état vide que les données de test ne produisent pas ? »**
+*Pistes : `server.use` pour un seul test, ne pas dépendre d'une combinaison « vide par hasard », laisser
+répondre le handler par défaut.*
+
 ## Outillage (questions posées pendant la session)
 
-**35. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
+**38. « L'application s'affiche en blanc sur mon téléphone, ouverte via `http://<ip-du-pc>:5173`. Pourquoi ? »**
 *Pistes : MSW, service worker, contexte sécurisé.*
 
-**36. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
+**39. « À quoi sert `server.allowedHosts` dans Vite, et pourquoi ne pas mettre `true` ? »**
 *Pistes : DNS rebinding.*
 
-**37. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
+**40. « Comment voyez-vous ce qui se re-rend et ce que contient le cache dans une application React ? »**
 *Pistes : React DevTools (Components, Profiler, « Highlight updates »), React Query Devtools, dev ou prod.*
 
-**38. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
+**41. « Où le faux backend MSW est-il utilisé, et pourquoi MSW plutôt qu'un mock de `fetch` ? »**
 *Pistes : `handlers.ts` partagé, service worker (dev, E2E) ou interception Node (Jest), `server.use()`, Storybook.*
